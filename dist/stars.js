@@ -58,6 +58,23 @@ function results(i,r){
  if(r?.parts)return r.parts
  return r?.tries?{0:{ok:r.ok,tries:r.tries,missed:r.missed,attemptDate:r.attemptDate||r.date}}:{}
 }
+// 旧版只保存最近一次作答，重练过的题无法还原首答日期和结果。
+function firstAttempt(r){
+ if(r.first)return r.first
+ if(r.tries===1 && r.attemptDate && typeof r.ok==='boolean')
+  return {date:r.attemptDate,ok:r.ok}
+}
+function firstAnswers408(){
+ const data=read(),answers=[]
+ for(const id of idsFor(0)){
+  if(!data[id])continue
+  for(const part of Object.values(results(id,data[id]))){
+   const first=firstAttempt(part)
+   if(first)answers.push(first)
+  }
+ }
+ return answers
+}
 function demo(){
  const f=unit(selected).frames
  return `<div class="cells">${f[stepDemo][0].split(' ').map(t=>`<span>${t}</span>`).join('')}</div>
@@ -67,10 +84,11 @@ function chapter(c){
  const parts=results(selected,read()[selected])
  const missed=Object.values(parts).some(r=>r.ok===false)
  const passed=Object.values(parts).filter(r=>r.ok).length
- const lessonIds=idsFor(0).filter(i=>group(i).course===0)
+ const subject=group(selected).course
+ const lessonIds=sections.filter(s=>s.course===subject).flatMap(s=>s.ids)
  const follow=lessonIds[lessonIds.indexOf(selected)+1]
  return `<div class="row"><small>专项答对 ${passed} / 4</small><progress max="4" value="${passed}"></progress></div><div class="courseBar"><button class="${testing?'soft':'primary'}" onclick="Stars.open(${selected})">课程讲解</button>${['基础','基础','强化','综合'].map((level,k)=>`<button class="${testing&&part===k?'primary':'soft'}" onclick="Stars.retry(${selected},${k})">${level} ${k+1}${parts[k]?.ok?' ✓':parts[k]?' ×':''}</button>`).join('')}</div>
- <div class="links408">${selected===lessonIds[0]?'数据结构 · 起点':`<b>${missed?'小言建议回看':'前置知识'}</b><button onclick="Stars.open(${indexByName.get(c.pre)})">${c.pre} ↗</button>`}${follow!=null?`<button onclick="Stars.open(${follow})">下一课 · ${topics[follow][0]} →</button>`:''}</div>
+ <div class="links408">${selected===lessonIds[0]?courses[subject]+' · 起点':`<b>${subject===6?'上一课':missed?'小言建议回看':'前置知识'}</b><button onclick="Stars.open(${indexByName.get(c.pre)})">${c.pre} ↗</button>`}${follow!=null?`<button onclick="Stars.open(${follow})">下一课 · ${topics[follow][0]} →</button>`:''}</div>
  ${testing?'':`<h3>${c.title}</h3><p>${c.text}</p><p>${c.rule}</p><pre>${esc(c.code)}</pre><div class="case408"><b>例题 · ${c.example}</b><div id="demo408">${demo()}</div></div><p><b>易错点　</b>${c.trap}</p>`}`
 }
 function open(i){
@@ -87,7 +105,8 @@ function check(n){
  const old=read()[selected]
  const ok=n===questionAt(selected,part)[6]
  const parts=results(selected,old),prev=parts[part]
- parts[part]={ok,missed:!ok||prev?.missed||prev?.ok===false,attemptDate:key(),tries:(prev?.tries||0)+1}
+ const first=prev?firstAttempt(prev):{date:key(),ok}
+ parts[part]={first,ok,missed:!ok||prev?.missed||prev?.ok===false,attemptDate:key(),tries:(prev?.tries||0)+1}
  const state={parts,attemptDate:key(),tries:(old?.tries||0)+1}
  if(!ok||Object.values(parts).some(r=>!r.ok))state.ok=false
  else if(!unit(selected)||Object.keys(parts).length===4)state.ok=true;else state.ok=null
@@ -213,21 +232,22 @@ function paths408(){
 }
 function map(){
  const d=read(),active=domain(course),ids=idsFor(active)
+ const chapters=sections.filter(s=>s.course===active)
  const resume=d.resume?.[active]??(ids.includes(d.last)?d.last:ids.filter(i=>d[i]).sort((a,b)=>d[b].date.localeCompare(d[a].date))[0])
  return `<div class="stellarHead"><button class="soft" onclick="Stars.switchMap()">${space?'☷ 章节地图':'✦ 知识星系'}</button><b>已点亮 ${ids.filter(i=>d[i]?.ok).length} / ${ids.length}</b></div>
  <div class="subjectTabs">${subjects.map(k=>{
  const set=idsFor(k),done=set.filter(i=>d[i]?.ok).length
  return `<button aria-pressed="${active===k}" onclick="Stars.choose(${k})"><b>${subjectName(k)}</b><small>${done} / ${set.length}</small><progress value="${done}" max="${set.length}"></progress></button>`
  }).join('')}</div>
- ${active?`<div class="subjectNote">${active===6?'政治 · 马原、史纲、毛中特、习思想、思法、形势与政策（基础概念与材料分析）':active===4?'英语二 · 词汇与语法、英语知识运用、阅读 A / B、英译汉、应用文与图表写作':'数学二 · 高等数学、线性代数'}　·　${sections.filter(s=>s.course===active).length} 章</div>`:''}
+ ${active?`<div class="subjectNote">${active===6?'政治 · 马原、史纲、毛中特、习思想、思法、形势与政策（每课 4 题，时政使用模拟材料）':active===4?'英语二 · 词汇与语法、英语知识运用、阅读 A / B、英译汉、应用文与图表写作':'数学二 · 高等数学、线性代数'}　·　${sections.filter(s=>s.course===active).length} 章</div>`:''}
  ${active?'':`<div class="tracks408">${courses.slice(0,4).map((name,k)=>{
  const ids=route.filter(i=>group(i).course===k),count=ids.filter(i=>d[i]?.ok).length
  return `<button aria-pressed="${course===k}" onclick="Stars.change(${k})">${name}<small>${count} / ${ids.length}</small><progress value="${count}" max="${ids.length}"></progress></button>`
  }).join('')}</div>`}
- ${active===0?`<details class="directoryDS"><summary>数据结构精讲 · 8 章 43 课　<span>展开课程目录</span></summary>${sections.filter(s=>s.course===0).map(s=>`<h3>${s.title}</h3><div class="courseBar">${s.ids.map(i=>`<button class="soft" onclick="Stars.open(${i})">${topics[i][0]} · ${Object.values(results(i,d[i])).filter(r=>r.ok).length}/4</button>`).join('')}</div>`).join('')}</details>`:''}
+ ${active===0||active===6?`<details class="directoryDS"><summary>${courses[active]}精讲 · ${chapters.length} 章 ${chapters.flatMap(s=>s.ids).length} 课　<span>展开课程目录</span></summary>${chapters.map(s=>`<h3>${s.title}</h3><div class="courseBar">${s.ids.map(i=>`<button class="soft" onclick="Stars.open(${i})">${topics[i][0]} · ${Object.values(results(i,d[i])).filter(r=>r.ok).length}/4</button>`).join('')}</div>`).join('')}</details>`:''}
  <div class="tools408"><input type="search" aria-label="跨科搜索" placeholder="跨科搜索，例如 极限、翻译、分页" value="${esc(filter)}" oninput="Stars.search(this.value)"><button class="${onlyWrong?'primary':'soft'}" onclick="Stars.wrong()">待复习 ${ids.filter(i=>d[i]?.ok===false).length}</button><button class="soft" onclick="Stars.open(${resume??ids[0]})">${resume==null?'从头开始':'继续 · '+topics[resume][0]} →</button></div>
  ${space?galaxy.markup():paths408()}<div id="road408" ${space&&!filter.trim()&&!onlyWrong?'hidden':''}>${space&&!filter.trim()&&!onlyWrong?'':road(d)}</div>
- <p class="legend408">${space?'空心 · 未探索　实心 · 学习中　红色 · 待复习　✓ 已答对（精讲课需全对）':'◉ 学习中　! 待复习　✓ 小测答对'}</p>${memory()}<dialog id="lesson408" aria-labelledby="lessonName"></dialog>`
+ <p class="legend408">${space?'空心 · 未探索　实心 · 学习中　红色 · 待复习　✓ 已答对（精讲课需全对）':'◉ 学习中　! 待复习　✓ 已答对（精讲课需全对）'}</p>${memory()}<dialog id="lesson408" aria-labelledby="lessonName"></dialog>`
 }
 function lesson(){
  const q=questionAt(selected,part),s=group(selected),sequence=idsFor(domain(s.course)),idx=sequence.indexOf(selected)
@@ -335,7 +355,7 @@ function applySeq(form){
  error.textContent='';sequences[lab]=value;go(0)
 }
 function strategy(i){lru=!!i;go(step)}
-return {move(n){stepDemo=(stepDemo+n)%unit(selected).frames.length;document.getElementById("demo408").innerHTML=demo()},filterReview(k){reviewFilter=k;render()},choose,get galaxy(){return galaxy},mount,review,retry,test(){testing=true;lesson()},due(){const d=read();return route.reduce((sum,i)=>sum+Object.values(results(i,d[i])).filter(r=>!r.ok).length,0)},switchMap(){space=!space;filter='';onlyWrong=false;render()},change,search,wrong(){onlyWrong=!onlyWrong;render()},view:()=>page===4?map():labView(),stop,memory,open,check,start,applySeq,go,play,strategy}
+return {firstAnswers408,move(n){stepDemo=(stepDemo+n)%unit(selected).frames.length;document.getElementById("demo408").innerHTML=demo()},filterReview(k){reviewFilter=k;render()},choose,get galaxy(){return galaxy},mount,review,retry,test(){testing=true;lesson()},due(){const d=read();return route.reduce((sum,i)=>sum+Object.values(results(i,d[i])).filter(r=>!r.ok).length,0)},switchMap(){space=!space;filter='';onlyWrong=false;render()},change,search,wrong(){onlyWrong=!onlyWrong;render()},view:()=>page===4?map():labView(),stop,memory,open,check,start,applySeq,go,play,strategy}
 })()
 
 

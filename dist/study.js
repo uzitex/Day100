@@ -9,14 +9,15 @@ function sectionGo(dest,index){
  render();window.scrollTo(0,0)
 }
 function dashboard(k){
- const rows=batch().filter(answered),left=dueIds().length+Stars.due()
+ const rows=statsByDay()[date]||[],left=dueIds().length+Stars.due()
  return '<section class="hero overview">'+art+'<div class=day>'+date+'　·　'+(k<1?'备考即将开始':k>100?'百日计划已结束':'备考第 '+k+' 天 / 100')+'</div><h1>'+esc(db.goal||'今日学习')+'</h1><div class=indicators>'+
  [['今日首答正确率',accuracy(rows),'stats'],['专注时长',duration(day()),1],['待复习错题',left+' 道','errors']].map(([a,b,c])=>'<button onclick="sectionGo('+ (typeof c==='number'?c:'&quot;'+c+'&quot;')+')"><small>'+a+'</small><strong>'+b+'</strong></button>').join('')+'</div></section>'
 }
+const practice408Button='<button class=soft onclick="orbit.close();sectionGo(4);Stars.choose(0)">去练 408</button>'
 function oldPanel(view=0){
  clearTimeout(palTimer)
- const d=day(),rows=batch(),doneRows=rows.filter(answered),due=dueIds(),reviewed=qdb.reviews?.[date]||[]
- let tip=due.length?'有 '+due.length+' 道错题待复习，建议先重做一道。':doneRows.length<5?'今天还有 '+(5-doneRows.length)+' 道题，继续练习吧。':'今天的题已做完，记下最有收获的一点吧。'
+ const d=day(),rows=batch(),doneRows=statsByDay()[date]||[],due=dueIds(),reviewed=qdb.reviews?.[date]||[]
+ let tip=due.length?'有 '+due.length+' 道错题待复习，建议先重做一道。':rows.some(r=>!answered(r))?'今天还有 '+(5-rows.filter(answered).length)+' 道题，继续练习吧。':'今天的题已做完，记下最有收获的一点吧。'
  let body=''
  if(view===0){
  body='<div class=keydata><b>'+accuracy(doneRows)+'</b>今日首答 · 答对 '+hits(doneRows)+' / 已答 '+doneRows.length+'</div><p>完成专注 '+duration(d)+'　·　任务 '+count(d)+' / '+d.tasks.length+'</p><small>今日错题重练 '+reviewed.length+' 次，答对 '+reviewed.filter(Boolean).length+' 次。重练不改变首答正确率。</small>'
@@ -30,9 +31,9 @@ function oldPanel(view=0){
  }
  if(view===2){
  body='<small>今日首答正确率 · 点击右侧按钮练习</small>'
- for(const s of new Set([...rows.map(r=>bank[r.id][0]),...due.map(i=>bank[i][0])])){
- const part=doneRows.filter(r=>bank[r.id][0]===s),ids=due.filter(i=>bank[i][0]===s),ix=rows.findIndex(r=>bank[r.id][0]===s&&!answered(r))
- body+='<div class=subjectRow><div><b>'+esc(s)+'　'+accuracy(part)+'</b><small>答对 '+hits(part)+' / '+part.length+' · 待复习 '+ids.length+'</small></div>'+(ids.length?'<button class=soft onclick="sectionGo(\'errors\','+ids[0]+')">重练</button>':ix>=0?'<button class=soft onclick="sectionGo(\'daily\','+ix+')">答题</button>':'已完成')+'</div>'
+ for(const s of new Set([...rows.map(r=>quizSubject(r.id)),...due.map(quizSubject),subject408])){
+ const part=doneRows.filter(r=>statSubject(r)===s),ids=due.filter(i=>quizSubject(i)===s),ix=rows.findIndex(r=>quizSubject(r.id)===s&&!answered(r))
+ body+='<div class=subjectRow><div><b>'+esc(s)+'　'+accuracy(part)+'</b><small>答对 '+hits(part)+' / '+part.length+' · 待复习 '+ids.length+'</small></div>'+(ids.length?'<button class=soft onclick="sectionGo(\'errors\','+ids[0]+')">重练</button>':ix>=0?'<button class=soft onclick="sectionGo(\'daily\','+ix+')">答题</button>':s===subject408?practice408Button:'已完成')+'</div>'
  }
  }
  palText.textContent=tip
@@ -69,11 +70,12 @@ function choose(i){
  sectionGo(['daily','errors',1][i-4])
 }
 function dataset(span){
+ const stats=statsByDay()
  let rows=[],mins=disciplines.map(()=>0),days=[],reviews=[]
  for(let j=0;j<span;j++){
  const t=new Date(date+'T12:00:00');t.setDate(t.getDate()-j)
  const k=key(t),d=db.days[k]||{sec:0}
- rows.push(...(qdb.days[k]||[]).filter(answered));reviews.push(...(qdb.reviews?.[k]||[]))
+ rows.push(...(stats[k]||[]));reviews.push(...(qdb.reviews?.[k]||[]))
  let remain=d.sec
  disciplines.slice(0,-1).forEach((s,i)=>{let sec=d.bySubject?.[s]||0;mins[i]+=sec/60;remain-=sec})
  mins[5]+=Math.max(0,remain)/60;days.unshift([k.slice(5),d.sec/60])
@@ -94,16 +96,16 @@ function pie(items,unit,center,caption){
 function report(i,span){
  const {rows,mins,days,reviews}=dataset(span),total=mins.reduce((a,b)=>a+b,0),right=hits(rows)
  let content=''
- if(i===0)content=pie([['答对',right],['答错',rows.length-right]],'题',accuracy(rows),'首答正确率')+'<p>仅统计每日练习中已答题目的首答。错题重练 '+reviews.length+' 次，答对 '+reviews.filter(Boolean).length+' 次。</p>'
+ if(i===0)content=pie([['答对',right],['答错',rows.length-right]],'题',accuracy(rows),'首答正确率')+'<p>'+statsNote+'每日练习错题重练 '+reviews.length+' 次，答对 '+reviews.filter(Boolean).length+' 次。</p>'
  const rounds=[25,45,60].map(n=>[n+' 分钟轮次',n*(day().rounds?.[n]||0)])
  const old=day().sec/60-rounds.reduce((a,b)=>a+b[1],0)
  if(old>0)rounds.push(['历史未分轮次',old])
  if(i===1)content=pie(span===1?rounds:days,'分钟',total,'专注分钟')+'<p>只累计完整专注轮次。切换到近 7 天可比较每天的时长。</p>'
  if(i===2)content=pie(disciplines.map((s,k)=>[s,mins[k]]),'分钟',total,'专注分钟')+'<p>计时前选择科目。未选科及以往没有科目标签的时长都计入未分类。</p>'
  if(i===3){
- content='<div class=byCourse>'+[...new Set([...batch().map(r=>bank[r.id][0]),...rows.map(r=>bank[r.id][0]),...dueIds().map(id=>bank[id][0])])].map(s=>{
- const group=rows.filter(r=>bank[r.id][0]===s),n=hits(group),id=dueIds().find(id=>bank[id][0]===s),ix=batch().findIndex(r=>!answered(r)&&bank[r.id][0]===s)
- return '<section><b>'+esc(s)+'</b>'+pie([['对',n],['错',group.length-n]],'题',accuracy(group),'正确率')+(id!=null?'<button class=soft onclick="orbit.close();sectionGo(\'errors\','+id+')">重练错题</button>':ix>=0?'<button class=soft onclick="orbit.close();sectionGo(\'daily\','+ix+')">继续答题</button>':'')+'</section>'
+ content='<p>'+statsNote+'</p><div class=byCourse>'+[...new Set([...batch().map(r=>quizSubject(r.id)),...rows.map(statSubject),...dueIds().map(quizSubject),subject408])].map(s=>{
+ const group=rows.filter(r=>statSubject(r)===s),n=hits(group),id=dueIds().find(id=>quizSubject(id)===s),ix=batch().findIndex(r=>!answered(r)&&quizSubject(r.id)===s)
+ return '<section><b>'+esc(s)+'</b>'+pie([['对',n],['错',group.length-n]],'题',accuracy(group),'正确率')+(id!=null?'<button class=soft onclick="orbit.close();sectionGo(\'errors\','+id+')">重练错题</button>':ix>=0?'<button class=soft onclick="orbit.close();sectionGo(\'daily\','+ix+')">继续答题</button>':s===subject408?practice408Button:'')+'</section>'
  }).join('')+'</div>'
  }
  orbit.className='statsSheet'

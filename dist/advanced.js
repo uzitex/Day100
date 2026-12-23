@@ -191,15 +191,15 @@ B 树与 B+ 树|折半查找|一次读盘为什么能排除多个区间？|一�
 17 段做四路归并，首趟后剩几段？|5|4|6|四个满组加一个余组。
 100 块数据做两趟归并，每趟全部读写一次，不计初始段生成，共多少次块传输？|400|200|100|每趟读 100 写 100，两趟合计 400。
 `
-const linesDS=advancedLessons.trim().split(/\r?\n/)
-for(let i=0;i<linesDS.length;i+=5){
- const [name,pre,title,text,rule,code,trap]=linesDS[i].split('|')
- const [example,...steps]=linesDS[i+1].split('|')
+const lessonLines=[advancedLessons,politicsLessons].map(data=>data.trim()).join('\n').split(/\r?\n/)
+for(let i=0;i<lessonLines.length;i+=5){
+ const [name,pre,title,text,rule,code,trap]=lessonLines[i].split('|')
+ const [example,...steps]=lessonLines[i+1].split('|')
  const frames=steps.map(step=>{
   const boundary=step.lastIndexOf(':')
   return [step.slice(0,boundary).trim(),step.slice(boundary+1)]
  })
- const qs=linesDS.slice(i+2,i+5).map((line,n)=>{
+ const qs=lessonLines.slice(i+2,i+5).map((line,n)=>{
   const [prompt,a,b,c,why]=line.split('|')
   const options=[b,c],position=(i+n+1)%3
   options.splice(position,0,a)

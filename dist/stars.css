@@ -89,7 +89,7 @@ header nav button{padding:9px 6px}
 .courseBar button{font-size:14px;padding:8px 12px}
 .course408 pre{background:#142644;color:#b7f4ee;padding:18px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
 .case408{padding:18px;border-radius:16px;background:linear-gradient(125deg,#e4f3ff,#eff0ff)}
-.cells{justify-content:center}.cells span{background:#2456a4;color:white;border-radius:10px;min-width:32px;text-align:center;font:600 19px/40px system-ui}
+.cells{justify-content:center}.cells span{padding-inline:6px;background:#2456a4;color:white;border-radius:10px;min-width:32px;text-align:center;font:600 19px/40px system-ui}
 .case408 button:disabled{opacity:.45}
 @media(max-width:600px){.courseBar button{font-size:13px;padding:7px}.case408{padding:10px}.cells{gap:4px}.cells span{min-width:26px}}
 .directoryDS{background:white;border:1px solid #dce5f4;border-radius:14px;padding:16px;margin-top:12px}.directoryDS summary{cursor:pointer;color:#234881;font-weight:650}.directoryDS summary span{font-size:13px;color:#546d94}.directoryDS h3{font-size:15px;margin-top:22px}.directoryDS .courseBar button{font-size:13px}
