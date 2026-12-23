@@ -1,0 +1,40 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>内容管理 · Day100</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#172c48;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+header,.row,nav,.tools,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{background:#102642;color:white;padding:16px max(4%,(100% - 1160px)/2);justify-content:space-between}header a{color:#c3ddff;text-decoration:none}
+main{width:min(1160px,92%);margin:30px auto}.row{justify-content:space-between}h1{font-size:26px;margin:8px 0}small,p{color:#516782}
+button,input,select,textarea,.button{font:inherit;border:1px solid #d4deec;border-radius:9px;padding:9px 14px;background:white;color:inherit;min-width:0}
+button,.button{font-weight:550;cursor:pointer}button:hover,.button:hover{border-color:#2463d1}button:disabled{opacity:.5;cursor:default}
+.primary,nav .active{background:#225dc6;color:white;border-color:#225dc6}nav{margin:24px 0 16px}nav button{background:transparent;border-color:transparent}
+article,dialog,.stat{background:white;border:1px solid #dde5ee;border-radius:16px;padding:20px}#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:20px}
+.stat b{display:block;font-size:25px;font-variant-numeric:tabular-nums}#search{flex:1;min-width:190px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;margin-top:15px;text-align:left;font-size:14px}
+td,th{padding:13px 10px;border-bottom:1px solid #e6edf6;min-width:95px;overflow-wrap:anywhere}td:nth-child(2){min-width:230px}th{color:#58708e;background:#f6f9fd}td:first-child{color:#627997}td button{padding:5px 12px}footer{justify-content:flex-end;margin-top:16px}
+dialog{width:min(720px,96%);max-height:92vh;color:inherit;box-shadow:0 20px 80px #10264230}dialog::backdrop{background:#10264270}
+label{display:block;margin-top:12px}label>*{display:block;width:100%;margin-top:4px}textarea{resize:vertical;min-height:82px}
+#notice,.error{color:#a23923;white-space:pre-wrap;overflow-wrap:anywhere}#notice:empty{display:none}#notice{background:#fff1dc;padding:12px 16px;border-radius:10px}
+#preview{max-height:40vh;overflow:auto}#preview div{padding:10px;border-bottom:1px solid #dce6f6;overflow-wrap:anywhere}
+#actions{position:sticky;bottom:0;background:white;padding:12px 0}a{color:#225dc6}[hidden]{display:none!important}
+@media(max-width:580px){main{margin-top:12px}article,.stat{padding:12px}nav{gap:4px}nav button,button,.button{padding:7px 10px}h1{font-size:22px}}
+</style>
+<header><b>Day100　/　内容管理</b><a href="index.html">返回学习首页 →</a></header>
+<main>
+<div id="notice" role="status">正在核验管理员身份…</div>
+<section id="studio" hidden>
+<div class="row"><div><small id="revision"></small><h1>题库与课程</h1></div>
+<div class="tools"><button id="backup">导出题库备份</button><button id="importBtn">批量导入</button><button class="primary" id="add">新增题目</button></div></div>
+<div id="stats"></div>
+<details style="margin-top:16px"><summary>各科首答正确率</summary>
+<p>按已同步的公共题目首答汇总，跳过个人导入题和无法确认首答的旧记录。</p>
+<div id="accuracy"></div></details><nav id="tabs"></nav>
+<article><div class="tools"><input id="search" type="search" aria-label="搜索" placeholder="搜索题干、知识点或年份"><select id="filter" aria-label="科目"></select><small id="count"></small></div>
+<div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<footer><button id="back">上一页</button><span id="page"></span><button id="next">下一页</button></footer></article>
+<p>已发布的内容会在学习页面下次加载时更新。编辑仅用于纠错，替换题目请新增，以保留原有答题记录。</p>
+</section></main>
+<dialog id="editor"><form id="edit"><div class="row"><h2 id="title"></h2><button type="button" id="close">关闭</button></div>
+<div id="fields"></div><p class="error" id="error" role="alert"></p><div id="preview"></div>
+<footer id="actions"><button id="validate">预览变更</button><button id="publish" type="button" class="primary" disabled>确认发布</button></footer></form></dialog>
+<span id="accountBtn" hidden></span><span id="accountNote" hidden></span>
+<script src="cloud.js"></script><script src="account.js"></script><script src="catalog.js"></script><script src="import.js"></script><script src="admin.js"></script></html>

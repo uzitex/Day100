@@ -32,19 +32,22 @@ const bank=[
 ]
 const qdb=JSON.parse(studyStore.dayQuiz||'{"extra":[],"days":{},"errors":{},"seen":[]}');
 bank.push(...qdb.extra)
+// Public additions use negative keys, leaving historical local imports at 30 and above.
+for(const rows of Object.values(qdb.days))for(const r of rows)if(r.id<0&&r.snapshot)bank[r.id]=r.snapshot
+const bankIds=()=>Object.keys(bank).map(Number)
 let mode=0,pos=0,retry=null,choice=null,viewDate=date
 function persist(){studyStore.dayQuiz=JSON.stringify(qdb)}
 function batch(){
  if(viewDate!==date){viewDate=date;pos=0;retry=null;choice=null}
  if(!qdb.days[date]){
- let ids=bank.map((_,i)=>i),pool=ids.filter(i=>!qdb.seen.includes(i))
+ let ids=bankIds(),pool=ids.filter(i=>!qdb.seen.includes(i))
  if(pool.length<5){qdb.seen=[];pool.push(...ids.filter(i=>!pool.includes(i)))}
  let picks=pool.slice(0,5);qdb.seen.push(...picks)
- qdb.days[date]=picks.map(id=>({id}));persist()
+ qdb.days[date]=picks.map(id=>id<0?{id,snapshot:bank[id]}:{id});persist()
  }
  return qdb.days[date]
 }
-const letters='ABCD',answered=r=>r.a!=null,correct=r=>r.starCorrect??(r.a===bank[r.id][3]),hits=rows=>rows.filter(correct).length
+const letters='ABCD',answered=r=>r.a!=null,correct=r=>r.starCorrect??(r.a===(r.solution??bank[r.id][3])),hits=rows=>rows.filter(correct).length
 const subject408='专业课 408'
 const statsNote='统计每日练习首答和知识星系 408 每题的首次作答。重练及无法还原首答的旧记录不计入。'
 function quizSubject(id){
@@ -64,7 +67,7 @@ function openQuiz(){page=3;tab(0)}
 function tab(m){mode=m;retry=null;choice=null;pos=Math.max(0,batch().findIndex(r=>!answered(r)));render()}
 function pick(i){
  let r=batch()[pos],id=retry??r.id
- if(retry===null){if(answered(r))return;r.a=i}
+ if(retry===null){if(answered(r))return;r.a=i;r.solution=bank[id][3]}
  else{if(choice!==null)return;choice=i;qdb.reviews??={};(qdb.reviews[date]??=[]).push(i===bank[id][3])}
  if(i!==bank[id][3])qdb.errors[id]={date,mastered:false}
  else if(qdb.errors[id])qdb.errors[id].mastered=true
@@ -88,13 +91,13 @@ function practice(){
  let next=rows.findIndex(x=>!answered(x))
  html+='<article><div class=row><b>'+date+'　每日练习</b><small>已答 '+rows.filter(answered).length+' / 5</small></div><br><div class=tools>'+rows.map((x,i)=>'<button style="'+(pos===i?'outline:2px solid #3968de':'')+'" class="'+(answered(x)?correct(x)?'right':'wrong':'')+'" onclick="pos='+i+';render()">'+(i+1)+(answered(x)?correct(x)?' ✓':' ×':'')+'</button>').join('')+'</div></article>'+question(r.id,r.a)
  if(answered(r))html+='<div class=row><small>'+(!correct(r)?'已收录到错题本':'本组已答对 '+hits(rows)+' 题')+'</small><button class=primary onclick="'+(next<0?'tab(2)':'pos='+next+';render()')+'">'+(next<0?'查看正确率':'下一题')+' →</button></div>'
- html+='<details><summary>管理题库 · 共 '+bank.length+' 题</summary><p>内置 30 道自编练习题。每日按题库顺序抽取 5 题，轮完后循环。新增题从后续练习开始使用。</p><p>导入 JSON 数组，每题按科目、题干、四个选项、正确选项序号（0 至 3）、解析填写。</p><code>[["数学","1 + 1 = ?",["1","2","3","4"],1,"两个一相加等于二。"]]</code><input type=file accept=".json" onchange="importBank(this)"></details>'
+ html+='<details><summary>管理题库 · 共 '+bankIds().length+' 题</summary><p>个人导入仅加入自己的练习。每日按题库顺序抽取 5 题，轮完后循环。新增题从后续练习开始使用。</p><p>导入 JSON 数组，每题按科目、题干、四个选项、正确选项序号（0 至 3）、解析填写。</p><code>[["数学","1 + 1 = ?",["1","2","3","4"],1,"两个一相加等于二。"]]</code><input type=file accept=".json" onchange="importBank(this)"></details>'
  }else if(mode===1){
  if(retry!==null)html+=question(retry,choice)+'<button class=soft onclick="tab(1)">返回错题本</button>'
  else html+=Stars.review(true)+'<p>每日练习 · 待巩固 '+n+' 题 · 已掌握 '+(errors.length-n)+' 题。重练答对后自动标为已掌握。</p>'+(errors.length?errors.map(id=>{let e=qdb.errors[id],q=bank[id];return '<article><div class=row><small>'+esc(q[0])+' · '+e.date+'</small><span class=tag>'+(e.mastered?'已掌握':'待巩固')+'</span></div><h3>'+esc(q[1])+'</h3><details><summary>查看答案与解析</summary>'+letters[q[3]]+' · '+esc(q[2][q[3]])+'<p>'+esc(q[4])+'</p></details><button class=soft onclick="retry='+id+';choice=null;render()">重新练习</button></article>'}).join(''):'<article>每日练习还没有错题。每日练习中答错的题目会自动出现在这里。</article>')
  }else{
  const days=statsByDay(),all=Object.values(days).flat()
- html+='<p>'+statsNote+'</p><article>'+metric('今日正确率',days[date]||[])+metric('累计正确率',all)+'</article><article><h3>按科目</h3>'+[...new Set([...bank.map((_,id)=>quizSubject(id)),subject408])].map(s=>metric(s,all.filter(x=>statSubject(x)===s))).join('')+'</article><article><h3>最近 7 个答题日</h3>'+(Object.keys(days).sort().reverse().filter(k=>days[k].length).slice(0,7).map(k=>metric(k,days[k])).join('')||'完成第一道题后即可查看。')+'</article>'
+ html+='<p>'+statsNote+'</p><article>'+metric('今日正确率',days[date]||[])+metric('累计正确率',all)+'</article><article><h3>按科目</h3>'+[...new Set([...bankIds().map(quizSubject),subject408])].map(s=>metric(s,all.filter(x=>statSubject(x)===s))).join('')+'</article><article><h3>最近 7 个答题日</h3>'+(Object.keys(days).sort().reverse().filter(k=>days[k].length).slice(0,7).map(k=>metric(k,days[k])).join('')||'完成第一道题后即可查看。')+'</article>'
  }
  return html+'</div>'
 }
@@ -102,7 +105,7 @@ async function importBank(input){
  try{
  let data=JSON.parse(await input.files[0].text()),valid=v=>typeof v==='string'&&v.trim()
  if(!Array.isArray(data)||!data.length||!data.every(q=>Array.isArray(q)&&q.length===5&&valid(q[0])&&valid(q[1])&&Array.isArray(q[2])&&q[2].length===4&&q[2].every(valid)&&[0,1,2,3].includes(q[3])&&valid(q[4])))throw Error()
- let titles=new Set(bank.map(q=>q[1])),fresh=data.filter(q=>!titles.has(q[1])&&titles.add(q[1]))
+ let titles=new Set(bankIds().map(id=>bank[id][1])),fresh=data.filter(q=>!titles.has(q[1])&&titles.add(q[1]))
  studyStore.dayQuiz=JSON.stringify({...qdb,extra:qdb.extra.concat(fresh)})
  qdb.extra=qdb.extra.concat(fresh);fresh.forEach(q=>bank.push(q));render();alert('已新增 '+fresh.length+' 题，重复题干已跳过。')
  }catch{alert('导入失败，请检查 JSON 格式、文件大小和浏览器存储空间。')}

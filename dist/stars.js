@@ -1,4 +1,5 @@
-const Stars=(()=>{
+function createStars(catalog){
+const units=new Map()
 const courses=['数据结构','计算机组成原理','操作系统','计算机网络','英语二','数学二','政治']
 const topics=[
  ['栈','后进先出，入栈和出栈都在栈顶进行。','依次压入 2、5、8，弹出两次后栈顶是？','2','5','8',0,'先弹出 8，再弹出 5，只剩 2。'],
@@ -21,14 +22,14 @@ const topics=[
 function read(){
  const d=JSON.parse(studyStore.dayStars1||'{}')
  for(const [id,r] of Object.entries(d)){
-  if(topics[id]&&lessons[topics[id][0]]&&r.ok&&Object.keys(r.parts||{}).length<4){
+  if(topics[id]&&r.ok&&Object.keys(results(id,r)).length<totalFor(id)){
    if(!r.parts)r.parts=results(id,r)
    r.ok=null
   }
  }
  return d
 }
-let selected=read().last??0, answer=null, timer, step=0, lab=0
+let selected=0, answer=null, timer, step=0, lab=0
 const defaults=['2 5 8 - - 6','0 1 4 1 8 4','1 2 3 1 4 2 5','0 2 1 4 3 5']
 const sequences=defaults.slice()
 const policies=['FIFO','LRU','CLOCK','OPT']
@@ -45,7 +46,7 @@ function record(i,patch){
 }
 const status=r=>r?.ok===true?'已点亮':r?.ok===false?'待复习':r?'学习中':'未探索'
 function memory(){
- const d=read(), i=d.last, r=d[i]
+ const d=read(), i=topics[d.last]?d.last:undefined, r=d[i]
  const retry=r?(idsFor(domain(group(i).course)).find(n=>d[n]?.ok===false)??-1):-1
  const list=r?idsFor(domain(group(i).course)):route
  const tail=list.indexOf(i)+1
@@ -55,7 +56,8 @@ function memory(){
  return `<section class="memo"><div class="tiny">${figure(progress().i)}</div><div><b>小言 · 学习记忆</b><div>${esc(msg)}</div></div><button onclick="Stars.open(${next<0?0:next})">${retry>=0?'重练错题':r?'回到地图':'探索地图'} →</button></section>`
 }
 let space=true,testing=false,part=0,stepDemo=0
-const unit=i=>lessons[topics[i][0]]
+const unit=i=>units.get(Number(i))
+const totalFor=i=>1+(unit(i)?.qs.length||0)
 const questionAt=(i,k)=>k?[...topics[i].slice(0,2),...unit(i).qs[k-1]]:topics[i]
 function results(i,r){
  if(r?.parts)return r.parts
@@ -89,10 +91,12 @@ function chapter(c){
  const passed=Object.values(parts).filter(r=>r.ok).length
  const subject=group(selected).course
  const lessonIds=courseSequence(subject)
- const follow=lessonIds[lessonIds.indexOf(selected)+1]
- return `<div class="row"><small>专项答对 ${passed} / 4</small><progress max="4" value="${passed}"></progress></div><div class="courseBar"><button class="${testing?'soft':'primary'}" onclick="Stars.open(${selected})">课程讲解</button>${['基础','基础','强化','综合'].map((level,k)=>`<button class="${testing&&part===k?'primary':'soft'}" onclick="Stars.retry(${selected},${k})">${level} ${k+1}${parts[k]?.ok?' ✓':parts[k]?' ×':''}</button>`).join('')}</div>
- <div class="links408">${selected===lessonIds[0]?courses[subject]+' · 起点':`<b>${subject!==0?'上一课':missed?'小言建议回看':'前置知识'}</b><button onclick="Stars.open(${indexByName.get(c.pre)})">${c.pre} ↗</button>`}${follow!=null?`<button onclick="Stars.open(${follow})">下一课 · ${topics[follow][0]} →</button>`:''}</div>
- ${testing?'':`<h3>${c.title}</h3><p>${c.text}</p><p>${c.rule}</p><pre>${esc(c.code)}</pre><div class="case408"><b>例题 · ${c.example}</b><div id="demo408">${demo()}</div></div><p><b>易错点　</b>${c.trap}</p>`}`
+ const current=lessonIds.indexOf(selected),follow=lessonIds[current+1]
+ const prev=(subject===0?indexByName.get(c.pre):null)??lessonIds[current-1]
+ const levels=[topics[selected][9]||'基础',...c.qs.map((q,i)=>q[7]||['基础','强化','综合'][i]||'练习')]
+ return `<div class="row"><small>专项答对 ${passed} / ${levels.length}</small><progress max="${levels.length}" value="${passed}"></progress></div><div class="courseBar"><button class="${testing?'soft':'primary'}" onclick="Stars.open(${selected})">课程讲解</button>${levels.map((level,k)=>`<button class="${testing&&part===k?'primary':'soft'}" onclick="Stars.retry(${selected},${k})">${level} ${k+1}${parts[k]?.ok?' ✓':parts[k]?' ×':''}</button>`).join('')}</div>
+ <div class="links408">${selected===lessonIds[0]?courses[subject]+' · 起点':`<b>${subject!==0?'上一课':missed?'小言建议回看':'前置知识'}</b><button onclick="Stars.open(${prev})">${topics[prev][0]} ↗</button>`}${follow!=null?`<button onclick="Stars.open(${follow})">下一课 · ${topics[follow][0]} →</button>`:''}</div>
+ ${testing?'':!c.frames.length?`<p>${c.text}</p>`:`<h3>${c.title}</h3><p>${c.text}</p><p>${c.rule}</p><pre>${esc(c.code)}</pre><div class="case408"><b>例题 · ${c.example}</b><div id="demo408">${demo()}</div></div><p><b>易错点　</b>${c.trap}</p>`}`
 }
 function open(i){
  testing=false;part=0;stepDemo=0
@@ -112,7 +116,7 @@ function check(n){
  parts[part]={first,ok,missed:!ok||prev?.missed||prev?.ok===false,attemptDate:key(),tries:(prev?.tries||0)+1}
  const state={parts,attemptDate:key(),tries:(old?.tries||0)+1}
  if(!ok||Object.values(parts).some(r=>!r.ok))state.ok=false
- else if(!unit(selected)||Object.keys(parts).length===4)state.ok=true;else state.ok=null
+ else if(Object.keys(parts).length===totalFor(selected))state.ok=true;else state.ok=null
  record(selected,state)
  render()
  if(page===3)retryAfterAnswer()
@@ -143,6 +147,11 @@ for(const line of [course408,english2,math2,politics].map(s=>s.trim()).join('\n'
  sections.at(-1).ids.push(id)
  indexByName.set(topics[id][0],id)
 }
+// END LOCAL TOPICS
+for(const [name,id] of indexByName)if(Object.hasOwn(lessons,name))units.set(id,lessons[name])
+if(catalog)Catalog.hydrate(catalog,{sections,courses,topics,units,indexByName})
+const last=read().last
+if(topics[last])selected=last
 const route=sections.flatMap(s=>s.ids)
 const group=id=>sections.find(s=>s.ids.includes(id))
 const bridges=[
@@ -190,8 +199,8 @@ function choose(k){
 let reviewFilter=-1
 function review(wrong=false){
  const d=read()
- const ids=route.flatMap(i=>Object.entries(results(i,d[i])).filter(([,r])=>!wrong||r.missed||!r.ok).map(([k,r])=>({i,k:+k,...r})))
- ids.sort((a,b)=>Number(a.ok)-Number(b.ok)||b.attemptDate.localeCompare(a.attemptDate))
+ const ids=route.flatMap(i=>Object.entries(results(i,d[i])).filter(([k,r])=>+k<totalFor(i)&&(!wrong||r.missed||!r.ok)).map(([k,r])=>({i,k:+k,...r})))
+ ids.sort((a,b)=>Number(a.ok)-Number(b.ok)||(b.attemptDate||'').localeCompare(a.attemptDate||''))
  if(!ids.length)return wrong?'':'<article>在知识星系完成练习后，题目会出现在这里。</article>'
  const shown=ids.filter(({i})=>reviewFilter===-1||domain(group(i).course)===reviewFilter)
  const tabs=`<div class="labTools">${[-1,...subjects].map(k=>`<button class="${k===reviewFilter?'primary':'soft'}" onclick="Stars.filterReview(${k})">${k===-1?'全部':subjectName(k)}</button>`).join('')}</div>`
@@ -245,12 +254,12 @@ function map(){
  const set=idsFor(k),done=set.filter(i=>d[i]?.ok).length
  return `<button aria-pressed="${active===k}" onclick="Stars.choose(${k})"><b>${subjectName(k)}</b><small>${done} / ${set.length}</small><progress value="${done}" max="${set.length}"></progress></button>`
  }).join('')}</div>
- ${active?`<div class="subjectNote">${active===6?'政治 · 马原、史纲、毛中特、习思想、思法、形势与政策（每课 4 题，时政使用模拟材料）':active===4?'英语二 · 词汇与语法、英语知识运用、阅读 A / B、英译汉、应用文与图表写作':'数学二 · 高等数学、线性代数'}　·　${sections.filter(s=>s.course===active).length} 章</div>`:''}
+ ${active?`<div class="subjectNote">${active===6?'政治 · 马原、史纲、毛中特、习思想、思法、形势与政策（时政使用模拟材料）':active===4?'英语二 · 词汇与语法、英语知识运用、阅读 A / B、英译汉、应用文与图表写作':'数学二 · 高等数学、线性代数'}　·　${sections.filter(s=>s.course===active).length} 章</div>`:''}
  ${active?'':`<div class="tracks408">${courses.slice(0,4).map((name,k)=>{
  const ids=route.filter(i=>group(i).course===k),count=ids.filter(i=>d[i]?.ok).length
  return `<button aria-pressed="${course===k}" onclick="Stars.change(${k})">${name}<small>${count} / ${ids.length}</small><progress value="${count}" max="${ids.length}"></progress></button>`
  }).join('')}</div>`}
- ${courseIds.every(unit)?`<details class="directoryDS"><summary>${courses[course]}精讲 · ${chapters.length} 章 ${courseIds.length} 课　<span>展开课程目录</span></summary>${chapters.map(s=>`<h3>${s.title}</h3><div class="courseBar">${s.ids.map(i=>`<button class="soft" onclick="Stars.open(${i})">${topics[i][0]} · ${Object.values(results(i,d[i])).filter(r=>r.ok).length}/4</button>`).join('')}</div>`).join('')}</details>`:''}
+ ${courseIds.some(unit)?`<details class="directoryDS"><summary>${courses[course]}精讲 · ${chapters.length} 章 ${courseIds.length} 课　<span>展开课程目录</span></summary>${chapters.map(s=>`<h3>${s.title}</h3><div class="courseBar">${s.ids.map(i=>`<button class="soft" onclick="Stars.open(${i})">${topics[i][0]} · ${Object.values(results(i,d[i])).filter(r=>r.ok).length}/${totalFor(i)}</button>`).join('')}</div>`).join('')}</details>`:''}
  <div class="tools408"><input type="search" aria-label="跨科搜索" placeholder="跨科搜索，例如 极限、翻译、分页" value="${esc(filter)}" oninput="Stars.search(this.value)"><button class="${onlyWrong?'primary':'soft'}" onclick="Stars.wrong()">待复习 ${ids.filter(i=>d[i]?.ok===false).length}</button><button class="soft" onclick="Stars.open(${resume??courseIds[0]})">${resume==null?'从头开始':'继续 · '+topics[resume][0]} →</button></div>
  ${space?galaxy.markup():paths408()}<div id="road408" ${space&&!filter.trim()&&!onlyWrong?'hidden':''}>${space&&!filter.trim()&&!onlyWrong?'':road(d)}</div>
  <p class="legend408">${space?'空心 · 未探索　实心 · 学习中　红色 · 待复习　✓ 已答对（精讲课需全对）':'◉ 学习中　! 待复习　✓ 已答对（精讲课需全对）'}</p>${memory()}<dialog id="lesson408" aria-labelledby="lessonName"></dialog>`
@@ -270,9 +279,9 @@ function lesson(){
  box.innerHTML=`<div class="row"><small>${courses[s.course]}　/　${s.title}</small><button aria-label="返回地图" onclick="this.closest('dialog').close()">✕</button></div>
  <h2 id="lessonName">${q[0]}</h2>${unit(selected)?chapter(unit(selected)):`<p>${q[1]}</p>`}
  <div class="links408"><b>关联</b>${[...links].map(i=>`<button onclick="Stars.open(${i})">↗ ${group(i).course===s.course?'':courses[group(i).course]+' · '}${topics[i][0]}</button>`).join('')}${labId===null?'':`<button class="soft" onclick="Stars.start(${labId},${selected})">▷ ${labels[labId]}实验</button>`}</div>
- <hr>${!testing?'<button class="primary" onclick="Stars.test()">开始专项练习 →</button>':`<small>${courses[s.course]} 原创练习 · 单选</small><h3>${q[2]}</h3>
- ${q.slice(3,6).map((a,i)=>`<button class="opt408 ${answer!==null?(i===q[6]?'right':i===answer?'wrong':''):''}" onclick="Stars.check(${i})" ${answer!==null?'disabled':''}>${'ABC'[i]}　${a}</button>`).join('')}
- ${answer===null?'':`<p role="status"><b>${answer===q[6]?'✓ 答对了':'再复习一次'} · 正确答案 ${'ABC'[q[6]]}</b><br>${q[7]}<br>${unit(selected)&&part<3?`<button class="primary" onclick="Stars.retry(${selected},${part+1})">下一题 →</button>`:''}<small>${answer===q[6]?'已加入星系复习':'已加入星系复习和错题本'}</small></p>`}`}
+ <hr>${!testing?'<button class="primary" onclick="Stars.test()">开始专项练习 →</button>':`<small>${courses[s.course]} 专项练习 · 单选</small><h3>${q[2]}</h3>
+ ${(q[8]?[...q.slice(3,6),q[8]]:q.slice(3,6)).map((a,i)=>`<button class="opt408 ${answer!==null?(i===q[6]?'right':i===answer?'wrong':''):''}" onclick="Stars.check(${i})" ${answer!==null?'disabled':''}>${'ABCD'[i]}　${a}</button>`).join('')}
+ ${answer===null?'':`<p role="status"><b>${answer===q[6]?'✓ 答对了':'再复习一次'} · 正确答案 ${'ABCD'[q[6]]}</b><br>${q[7]}<br>${part+1<totalFor(selected)?`<button class="primary" onclick="Stars.retry(${selected},${part+1})">下一题 →</button>`:''}<small>${answer===q[6]?'已加入星系复习':'已加入星系复习和错题本'}</small></p>`}`}
  <div class="row"><button onclick="Stars.${answer!=null&&answer!==q[6]?'retry':'open'}(${answer!=null&&answer!==q[6]?selected:sequence[(idx+sequence.length-1)%sequence.length]},${part})">${answer!=null&&answer!==q[6]?'再试一次':'← 上一节'}</button><button class="primary" onclick="Stars.open(${next})">${topics[next][0]} →</button></div>`
  box.onclose=()=>{
   const node=document.querySelector('[data-topic="'+selected+'"]')
@@ -404,6 +413,7 @@ function applySeq(form){
 }
 function strategy(i){policy=i;go(step)}
 return {firstAnswers408,move(n){stepDemo=(stepDemo+n)%unit(selected).frames.length;document.getElementById("demo408").innerHTML=demo()},filterReview(k){reviewFilter=k;render()},choose,get galaxy(){return galaxy},mount,review,retry,test(){testing=true;lesson()},due(){const d=read();return route.reduce((sum,i)=>sum+Object.values(results(i,d[i])).filter(r=>!r.ok).length,0)},switchMap(){space=!space;filter='';onlyWrong=false;render()},change,search,wrong(){onlyWrong=!onlyWrong;render()},view:()=>page===4?map():labView(),stop,memory,open,check,start,applySeq,go,play,strategy}
-})()
+}
+let Stars=createStars()
 
 

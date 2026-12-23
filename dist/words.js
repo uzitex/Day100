@@ -61,11 +61,11 @@ trend|趋势|The chart shows a downward trend.`.split('\n').map(s=>s.split('|'))
   return `<section class="vocab"><div class="stellarHead"><h2>英语二 · 词汇复习</h2><small>已学 ${seen} / ${cards.length}</small></div>
   <article><div class="row"><b>今日新词 ${learned} / 10</b><span>到期 ${due.length}　未学 ${fresh.length}</span></div>
   <progress max="${cards.length}" value="${seen}"></progress>
-  ${card?`<small>${due.length?'到期复习':'新词'} · 先回忆在句中的含义</small><h1>${card[0]}</h1>
-  <button class="soft" onclick="Words.play()">▷ 朗读单词</button><p>${card[2]}</p>
-  ${shown?`<h2>${card[1]}</h2><div class="labTools"><button class="soft" onclick="Words.rate(0)">忘了 · 明天</button><button class="soft" onclick="Words.rate(1)">模糊 · 明天</button><button class="primary" onclick="Words.rate(2)">记得 · ${interval(d[current])} 天后</button></div>`:'<button class="primary" onclick="Words.show()">查看释义</button>'}`:
+  ${card?`<small>${due.length?'到期复习':'新词'} · 先回忆在句中的含义</small><h1>${esc(card[0])}</h1>
+  <button class="soft" onclick="Words.play()">▷ 朗读单词</button><p>${esc(card[2])}</p>
+  ${shown?`<h2>${esc(card[1])}</h2><div class="labTools"><button class="soft" onclick="Words.rate(0)">忘了 · 明天</button><button class="soft" onclick="Words.rate(1)">模糊 · 明天</button><button class="primary" onclick="Words.rate(2)">记得 · ${interval(d[current])} 天后</button></div>`:'<button class="primary" onclick="Words.show()">查看释义</button>'}`:
   `<h2>今天的复习已完成</h2><p>下次复习 ${Object.values(d).map(r=>r.due).sort()[0]||'明天'}</p>${fresh.length?'<button class="soft" onclick="Words.more()">加练新词</button>':''}`}
-  </article><details><summary>已学词汇 · 查看复习日期</summary>${cards.filter(([w])=>d[w]).map(([w,m])=>`<p>${w} · ${m}　${d[w].due}</p>`).join('')}</details></section>`
+  </article><details><summary>已学词汇 · 查看复习日期</summary>${cards.filter(([w])=>d[w]).map(([w,m])=>`<p>${esc(w)} · ${esc(m)}　${d[w].due}</p>`).join('')}</details></section>`
  }
  function interval(r){return [1,2,4,7,15,30][Math.min(5,r?.level||0)]}
  function rate(n){
@@ -78,5 +78,5 @@ trend|趋势|The chart shows a downward trend.`.split('\n').map(s=>s.split('|'))
   if(!window.speechSynthesis)return alert('此浏览器不支持朗读。')
   const u=new SpeechSynthesisUtterance(current);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)
  }
- return {view,rate,play,show(){shown=true;render()},more(){practice=true;render()}}
+ return {update(rows){cards.splice(0,cards.length,...rows.map(r=>[r.word,r.meaning,r.example]))},view,rate,play,show(){shown=true;render()},more(){practice=true;render()}}
 })()
