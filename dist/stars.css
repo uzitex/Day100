@@ -1,0 +1,29 @@
+nav{gap:3px}nav button{padding:10px 12px;white-space:nowrap}
+.memo,.stellarHead,.labTabs,.labTools,.tokens,.lab408 form,.bench{display:flex;align-items:center;gap:12px}
+.memo{background:linear-gradient(110deg,#e3f4ff,#eeedff);padding:15px 22px;margin-top:18px;border-radius:18px;color:#244361;line-height:1.8}
+.memo .tiny{width:58px;flex:none}.memo button{margin-left:auto;background:white;white-space:nowrap;color:#254e82}
+.stellarHead{justify-content:space-between;margin-bottom:18px}.stellarHead b,.legend408{color:#476384}
+.stellarLayout{display:grid;grid-template-columns:1.9fr 1fr;gap:18px}
+.sky408,.bench{background:radial-gradient(ellipse at 90% 100%,#135569,transparent 60%),radial-gradient(ellipse at 0 40%,#39336a,transparent 65%),#0d1d39;border-radius:22px;color:white}
+.sky408{position:relative;min-height:540px;overflow:hidden}
+.sky408 svg,.dust{position:absolute;inset:0;width:100%;height:100%}
+.dust i{position:absolute;width:2px;height:2px;background:white;border-radius:50%;box-shadow:0 0 5px #fff}
+.node408{position:absolute;transform:translate(-50%,-50%);width:23%;height:42px;display:grid;place-items:center;padding:0;color:var(--tone)}
+.node408 strong{font: bold 24px/34px system-ui;width:36px;height:36px;border-radius:50%;background:#152745;text-shadow:0 0 9px var(--tone)}
+.node408 span{position:absolute;top:40px;white-space:nowrap;font-size:14px;color:#fff}
+.node408:hover{background:none}.node408:hover strong,.node408.current strong{box-shadow:0 0 0 2px var(--tone),0 0 23px var(--tone)}
+.stellarDetail,.lab408{line-height:1.65}.stellarDetail hr{border:none;border-top:1px solid #dde4ec;margin:20px 0}
+.stellarDetail h2{margin-top:12px}.opt408{width:100%;justify-content:flex-start;margin:6px 0;background:#f3f6fa;text-align:left}
+.opt408.right{background:#cefae7;color:#116444}.opt408.wrong,#seqError{color:#ad3e26;background:#fff0ea}
+.labTabs,.labTools,.tokens{flex-wrap:wrap;margin:18px 0;gap:8px}
+.lab408 form input{flex:1;min-width:0;background:#edf3fa}.labTools b{margin-left:auto}
+.tokens button{min-width:32px;padding:6px}.bench{justify-content:center;padding:40px 8px;align-items:flex-start;gap:2%;text-align:center}
+.bench>div{width:14%;max-width:100px;height:116px}.bench small{color:#bbd5ed}.bench strong{display:block;background:#ffffff19;margin:6px 0;border-radius:12px;font:600 24px/60px system-ui}
+.changed strong{background:#70e6d6;color:#183458;animation:arrive408 .32s ease-out}
+@keyframes arrive408{from{transform:translateY(-12px);opacity:.5}}
+@media(max-width:1100px){nav button{padding:9px 6px;font-size:14px}nav svg{display:none}}
+@media(max-width:930px){header{height:112px;position:relative;padding-bottom:48px}nav{position:absolute;bottom:6px;left:4%;width:92%;justify-content:space-between}nav button{font-size:13px;padding:8px 4px}.stellarLayout{grid-template-columns:1fr}.sky408{min-height:485px}}
+@media(max-width:600px){header{height:150px;padding-bottom:86px}nav{display:grid;grid-template-columns:repeat(3,1fr)}nav button{font-size:14px}.memo{padding:14px;display:grid;grid-template-columns:42px 1fr}.memo .tiny{width:42px}.memo button{grid-column:2;margin:0}.node408 span{font-size:12px}.labTabs button,.labTools button,.stellarHead button{padding:8px;font-size:13px}.lab408{padding:14px}.bench small{font-size:10px}.bench strong{font-size:18px}.stellarHead h2{font-size:18px}.legend408{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.changed strong{animation:none}}
+.subject408{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.subject408 button{background:white;font-size:13px;padding:9px}.subject408 i{width:10px;height:10px;border-radius:50%}
+@media(max-width:600px){.subject408{display:grid;grid-template-columns:1fr 1fr}.subject408 button{font-size:12px;padding:8px 0}.memo{margin-bottom:32px}}
