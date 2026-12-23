@@ -18,7 +18,16 @@ const topics=[
  ['分组转发','路由器在匹配项中选择最长前缀。','目的地址同时匹配以下三项，选哪条？','/24','/16','/0',0,'/24 的匹配位数最多。'],
  ['传输时延','发送时延等于分组比特数除以链路速率。','1000 字节通过 1 Mbit/s 链路，发送时延为？','1 ms','8 ms','80 ms',1,'8000 bit ÷ 10⁶ bit/s = 0.008 s。']
 ]
-const read=()=>JSON.parse(studyStore.dayStars1||'{}')
+function read(){
+ const d=JSON.parse(studyStore.dayStars1||'{}')
+ for(const [id,r] of Object.entries(d)){
+  if(topics[id]&&lessons[topics[id][0]]&&r.ok&&Object.keys(r.parts||{}).length<4){
+   if(!r.parts)r.parts=results(id,r)
+   r.ok=null
+  }
+ }
+ return d
+}
 let selected=read().last??0, answer=null, timer, step=0, lab=0
 const defaults=['2 5 8 - - 6','0 1 4 1 8 4','1 2 3 1 4 2 5','0 2 1 4 3 5']
 const sequences=defaults.slice()
@@ -58,10 +67,10 @@ function chapter(c){
  const parts=results(selected,read()[selected])
  const missed=Object.values(parts).some(r=>r.ok===false)
  const passed=Object.values(parts).filter(r=>r.ok).length
- const lessonIds=Object.keys(lessons).map(name=>indexByName.get(name))
+ const lessonIds=idsFor(0).filter(i=>group(i).course===0)
  const follow=lessonIds[lessonIds.indexOf(selected)+1]
  return `<div class="row"><small>专项答对 ${passed} / 4</small><progress max="4" value="${passed}"></progress></div><div class="courseBar"><button class="${testing?'soft':'primary'}" onclick="Stars.open(${selected})">课程讲解</button>${['基础','基础','强化','综合'].map((level,k)=>`<button class="${testing&&part===k?'primary':'soft'}" onclick="Stars.retry(${selected},${k})">${level} ${k+1}${parts[k]?.ok?' ✓':parts[k]?' ×':''}</button>`).join('')}</div>
- <div class="links408"><b>${missed?'小言建议回看':'前置知识'}</b><button onclick="Stars.open(${indexByName.get(c.pre)})">${c.pre} ↗</button>${follow!=null?`<button onclick="Stars.open(${follow})">下一课 · ${topics[follow][0]} →</button>`:''}</div>
+ <div class="links408">${selected===lessonIds[0]?'数据结构 · 起点':`<b>${missed?'小言建议回看':'前置知识'}</b><button onclick="Stars.open(${indexByName.get(c.pre)})">${c.pre} ↗</button>`}${follow!=null?`<button onclick="Stars.open(${follow})">下一课 · ${topics[follow][0]} →</button>`:''}</div>
  ${testing?'':`<h3>${c.title}</h3><p>${c.text}</p><p>${c.rule}</p><pre>${esc(c.code)}</pre><div class="case408"><b>例题 · ${c.example}</b><div id="demo408">${demo()}</div></div><p><b>易错点　</b>${c.trap}</p>`}`
 }
 function open(i){
@@ -81,7 +90,7 @@ function check(n){
  parts[part]={ok,missed:!ok||prev?.missed||prev?.ok===false,attemptDate:key(),tries:(prev?.tries||0)+1}
  const state={parts,attemptDate:key(),tries:(old?.tries||0)+1}
  if(!ok||Object.values(parts).some(r=>!r.ok))state.ok=false
- else if(!unit(selected)||Object.keys(parts).length===4||old?.ok)state.ok=true;else state.ok=null
+ else if(!unit(selected)||Object.keys(parts).length===4)state.ok=true;else state.ok=null
  record(selected,state)
  render()
  if(page===3)retryAfterAnswer()
@@ -214,7 +223,7 @@ function map(){
  const ids=route.filter(i=>group(i).course===k),count=ids.filter(i=>d[i]?.ok).length
  return `<button aria-pressed="${course===k}" onclick="Stars.change(${k})">${name}<small>${count} / ${ids.length}</small><progress value="${count}" max="${ids.length}"></progress></button>`
  }).join('')}</div>`}
- ${active===0?`<div class="courseBar"><b>数据结构精讲</b>${Object.keys(lessons).map(name=>`<button class="soft" onclick="Stars.open(${indexByName.get(name)})">${name}</button>`).join('')}</div>`:''}
+ ${active===0?`<details class="directoryDS"><summary>数据结构精讲 · 8 章 43 课　<span>展开课程目录</span></summary>${sections.filter(s=>s.course===0).map(s=>`<h3>${s.title}</h3><div class="courseBar">${s.ids.map(i=>`<button class="soft" onclick="Stars.open(${i})">${topics[i][0]} · ${Object.values(results(i,d[i])).filter(r=>r.ok).length}/4</button>`).join('')}</div>`).join('')}</details>`:''}
  <div class="tools408"><input type="search" aria-label="跨科搜索" placeholder="跨科搜索，例如 极限、翻译、分页" value="${esc(filter)}" oninput="Stars.search(this.value)"><button class="${onlyWrong?'primary':'soft'}" onclick="Stars.wrong()">待复习 ${ids.filter(i=>d[i]?.ok===false).length}</button><button class="soft" onclick="Stars.open(${resume??ids[0]})">${resume==null?'从头开始':'继续 · '+topics[resume][0]} →</button></div>
  ${space?galaxy.markup():paths408()}<div id="road408" ${space&&!filter.trim()&&!onlyWrong?'hidden':''}>${space&&!filter.trim()&&!onlyWrong?'':road(d)}</div>
  <p class="legend408">${space?'空心 · 未探索　实心 · 学习中　红色 · 待复习　✓ 已答对（精讲课需全对）':'◉ 学习中　! 待复习　✓ 小测答对'}</p>${memory()}<dialog id="lesson408" aria-labelledby="lessonName"></dialog>`
