@@ -36,7 +36,19 @@ const Account=(()=>{
   const res=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(15000)})
   const data=await res.json().catch(()=>({}))
   if(data.conflict)throw Error('另一页面已更新。请下载本页备份，再读取账户记录。')
-  if(!res.ok)throw Error(typeof data==='string'?data:data.msg||data.message||'连接失败，请检查服务或重新登录。')
+  if(!res.ok){
+   const hints={
+    invalid_credentials:'邮箱或密码不正确，或还未注册成功。首次使用请先点击“注册新账户”。',
+    email_address_invalid:'注册失败，邮箱未被接受。请检查拼写，使用能收信的项目成员邮箱再注册。',
+    email_address_not_authorized:'当前邮件服务只允许项目成员邮箱。请换用项目成员邮箱，或联系管理员配置邮件服务。',
+    email_not_confirmed:'请先点击注册邮件里的验证链接，再回来登录。',
+    over_email_send_rate_limit:'验证邮件发送过于频繁，请稍后再试。',
+    user_already_exists:'邮箱已注册，请直接登录。'
+   }
+   const code=data.error_code||data.code
+   const message=typeof data==='string'?data:data.msg||data.message||data.error_description
+   throw Error(hints[code]||(message==='Invalid login credentials'?hints.invalid_credentials:message)||'连接失败，请检查服务或重新登录。')
+  }
   return data
  }
  function sync(){
@@ -107,7 +119,7 @@ const Account=(()=>{
   const box=document.getElementById('accountBox')
   document.getElementById('accountBody').innerHTML=user?
    `<p>${esc(user.email)} · ${remote?'云端':'本机'}账户</p><p>修改后自动保存。换设备学习前请先读取最新记录。登录仅在当前标签页有效。关闭前请等“待同步”消失。</p><button class="primary" onclick="Account.run('sync')">立即同步</button><button onclick="Account.run('load')">读取账户记录</button><button onclick="Account.run('logout')">退出并返回访客</button>`:
-   remote||local?`<p>${remote?'云端账户 · 注册后若收到验证邮件，确认后回这里登录。':'本机账户 · 仅此电脑的预览服务可用，邮箱仅作用户名'}</p><form id="credentials" onsubmit="event.preventDefault();Account.run('login')"><input required type="email" name="email" placeholder="邮箱" autocomplete="username"><input required type="password" name="password" minlength="10" maxlength="128" placeholder="密码（至少 10 位）" autocomplete="current-password"><div class="line"><button class="primary">登录</button><button type="button" onclick="Account.run('signup')">注册新账户</button></div></form>`:
+   remote||local?`<p>${remote?'首次使用请先注册 Day100 账户。默认邮件服务仅支持项目成员邮箱，收到验证邮件后确认并返回登录。':'本机账户 · 仅此电脑的预览服务可用，邮箱仅作用户名'}</p><form id="credentials" onsubmit="event.preventDefault();Account.run('login')"><input required type="email" name="email" placeholder="邮箱" autocomplete="username"><input required type="password" name="password" minlength="10" maxlength="128" placeholder="密码（至少 10 位）" autocomplete="current-password"><div class="line"><button class="primary">登录</button><button type="button" onclick="Account.run('signup')">注册新账户</button></div></form>`:
    '<p>当前是静态访客模式。双击项目目录的 preview.cmd，通过本机服务注册和登录。直接打开文件与本机服务的访客记录彼此独立。</p>'
   if(local&&!user)document.getElementById('accountBody').insertAdjacentHTML('beforeend',remote?'<p><a href="/?local=1">改用本机独立账户</a></p>':'<p><a href="/">切换到云端账户</a></p>')
   if(!box.open)box.showModal()
