@@ -78,7 +78,7 @@ function createGalaxy(sections,paths,topics,open){
    function label(text,u,v,color,force=false){
     c.font='600 12px Microsoft Yahei,sans-serif'
     const t=c.measureText(text).width/2+5
-    if(!force&&stars.some(p=>Math.abs(p.u-u)<t+6&&Math.abs(p.v-v+4)<15))return
+    if(zoom>=2.4&&!force&&stars.some(p=>Math.abs(p.u-u)<t+6&&Math.abs(p.v-v+4)<15))return
     if(!force&&occupied.some(([a,b,l])=>Math.abs(a-u)<l+t&&Math.abs(b-v)<21))return
     occupied.push([u,v,t]);c.fillStyle='#091326ee';c.fillRect(u-t,v-14,t*2,20);c.fillStyle=color;c.fillText(text,u,v)
    }
@@ -92,7 +92,11 @@ function createGalaxy(sections,paths,topics,open){
    if(zoom<2.4){
     for(const arm of arms){
      const p=arm.nodes.at(-1)
-     label(arm.title,p.u*1.2,p.v*1.2+4,arm.color)
+     const t=arm.a+.085
+     const u=Math.cos(t)*Math.min(w*.415,520*s)
+     const v=Math.sin(t)*Math.min(h*.426,468*s)
+     line({x:p.u,y:p.v},{x:u,y:v},arm.color+'50')
+     label(arm.title,u,v+4,arm.color)
     }
    }else{
     for(const p of [...related,...stars.filter(p=>!related.has(p)&&p!==active)])label(p.name,p.u,p.v+24,p.color)
