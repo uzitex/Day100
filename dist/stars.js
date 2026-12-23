@@ -18,7 +18,7 @@ const topics=[
  ['分组转发','路由器在匹配项中选择最长前缀。','目的地址同时匹配以下三项，选哪条？','/24','/16','/0',0,'/24 的匹配位数最多。'],
  ['传输时延','发送时延等于分组比特数除以链路速率。','1000 字节通过 1 Mbit/s 链路，发送时延为？','1 ms','8 ms','80 ms',1,'8000 bit ÷ 10⁶ bit/s = 0.008 s。']
 ]
-const read=()=>JSON.parse(localStorage.dayStars1||'{}')
+const read=()=>JSON.parse(studyStore.dayStars1||'{}')
 let selected=read().last??0, answer=null, timer, step=0, lab=0
 const defaults=['2 5 8 - - 6','0 1 4 1 8 4','1 2 3 1 4 2 5','0 2 1 4 3 5']
 const sequences=defaults.slice()
@@ -29,7 +29,7 @@ function record(i,patch){
  data.resume??={}
  data.resume[domain(group(i).course)]=i
  data[i]={...data[i],date:key(),...patch}
- localStorage.dayStars1=JSON.stringify(data)
+ studyStore.dayStars1=JSON.stringify(data)
 }
 const status=r=>r?.ok===true?'已点亮':r?.ok===false?'待复习':r?'学习中':'未探索'
 function memory(){

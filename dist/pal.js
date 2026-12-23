@@ -1,5 +1,5 @@
-const palPrefs=JSON.parse(localStorage.palPrefs||'{}')
-const rememberPal=()=>localStorage.palPrefs=JSON.stringify(palPrefs)
+const palPrefs=JSON.parse(studyStore.palPrefs||'{}')
+const rememberPal=()=>studyStore.palPrefs=JSON.stringify(palPrefs)
 let palTimer,voiceLine,phrase=0
 const cheers=['呀，你来啦！小言等你好久啦。','慢慢来嘛，这道题咱们再试一次呀。','累了就伸个懒腰吧，我在这里等你。','你负责努力，我负责长大！','哇，今天也好努力呀！奖励你一颗小星星。']
 function companion(){

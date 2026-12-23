@@ -1,9 +1,9 @@
 const phases=['幼年期','童年期','少年期','青春期','青年期','毕业期'], thresholds=[0,10,25,45,70,100]
 function progress(){
- const dates=new Set(JSON.parse(localStorage.whaleDays||'[]'))
+ const dates=new Set(JSON.parse(studyStore.whaleDays||'[]'))
  for(const [k,v] of Object.entries(db.days))if(v.sec>=1500)dates.add(k)
  for(const [k,v] of Object.entries(qdb.days))if(v.filter(answered).length>=5)dates.add(k)
- localStorage.whaleDays=JSON.stringify([...dates])
+ studyStore.whaleDays=JSON.stringify([...dates])
  const n=dates.size,i=thresholds.filter(t=>n>=t).length-1
  return {n,i,done:dates.has(date)}
 }

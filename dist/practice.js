@@ -30,10 +30,10 @@ const bank=[
 ['英语','Despite ___ tired, she completed the report.',['be','was','to be','being'],3,'despite 为介词，后面可接动名词结构 being tired。若使用完整从句可改用 although。'],
 ['政治','辩证否定的实质是什么？',['简单抛弃','原样保留','扬弃','外力破坏'],2,'扬弃包含克服和保留两个方面，既克服旧事物中的消极因素，又保留其中的积极因素。']
 ]
-const qdb=JSON.parse(localStorage.dayQuiz||'{"extra":[],"days":{},"errors":{},"seen":[]}');
+const qdb=JSON.parse(studyStore.dayQuiz||'{"extra":[],"days":{},"errors":{},"seen":[]}');
 bank.push(...qdb.extra)
 let mode=0,pos=0,retry=null,choice=null,viewDate=date
-function persist(){localStorage.dayQuiz=JSON.stringify(qdb)}
+function persist(){studyStore.dayQuiz=JSON.stringify(qdb)}
 function batch(){
  if(viewDate!==date){viewDate=date;pos=0;retry=null;choice=null}
  if(!qdb.days[date]){
@@ -89,7 +89,7 @@ async function importBank(input){
  let data=JSON.parse(await input.files[0].text()),valid=v=>typeof v==='string'&&v.trim()
  if(!Array.isArray(data)||!data.length||!data.every(q=>Array.isArray(q)&&q.length===5&&valid(q[0])&&valid(q[1])&&Array.isArray(q[2])&&q[2].length===4&&q[2].every(valid)&&[0,1,2,3].includes(q[3])&&valid(q[4])))throw Error()
  let titles=new Set(bank.map(q=>q[1])),fresh=data.filter(q=>!titles.has(q[1])&&titles.add(q[1]))
- localStorage.dayQuiz=JSON.stringify({...qdb,extra:qdb.extra.concat(fresh)})
+ studyStore.dayQuiz=JSON.stringify({...qdb,extra:qdb.extra.concat(fresh)})
  qdb.extra=qdb.extra.concat(fresh);fresh.forEach(q=>bank.push(q));render();alert('已新增 '+fresh.length+' 题，重复题干已跳过。')
  }catch{alert('导入失败，请检查 JSON 格式、文件大小和浏览器存储空间。')}
 }
