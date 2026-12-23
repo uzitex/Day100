@@ -84,3 +84,11 @@ header nav button{padding:9px 6px}
 @media(max-width:1050px){header{height:112px;position:relative;padding-bottom:48px}header nav{position:absolute;bottom:6px;left:4%;width:92%;justify-content:space-between}}
 @media(max-width:670px){header{height:150px;padding-bottom:86px}header nav{display:grid;grid-template-columns:repeat(4,1fr)}header .line{gap:3px}header .line button{padding:8px}header nav button{font-size:12px;padding:9px 2px}.brand{font-size:20px}.vocab article{padding:16px}}
 @media(max-width:380px){header .brand svg{display:none}}
+#lesson408.course408{width:min(760px,95vw);line-height:1.85}
+.courseBar,.cells{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}
+.courseBar button{font-size:14px;padding:8px 12px}
+.course408 pre{background:#142644;color:#b7f4ee;padding:18px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.case408{padding:18px;border-radius:16px;background:linear-gradient(125deg,#e4f3ff,#eff0ff)}
+.cells{justify-content:center}.cells span{background:#2456a4;color:white;border-radius:10px;min-width:32px;text-align:center;font:600 19px/40px system-ui}
+.case408 button:disabled{opacity:.45}
+@media(max-width:600px){.courseBar button{font-size:13px;padding:7px}.case408{padding:10px}.cells{gap:4px}.cells span{min-width:26px}}

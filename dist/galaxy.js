@@ -47,7 +47,7 @@ function createGalaxy(sections,paths,topics,open,title="408"){
    const g=c.createRadialGradient(x,y,0,x,y,r)
    g.addColorStop(0,color+'a8');g.addColorStop(1,color+'00');dot(x,y,r,g)
   }
-  draw=()=>{
+  draw=()=>{if(!base)return;
    s=base*zoom
    const X=w/2+x*s,Y=h/2+y*s,active=hover||focus
    c.clearRect(0,0,w,h)
@@ -150,3 +150,4 @@ function createGalaxy(sections,paths,topics,open,title="408"){
  }
  return {detach(){observer?.disconnect();draw=null},markup,scale,subject,locate,mount,reset}
 }
+
