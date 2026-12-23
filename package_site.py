@@ -1,0 +1,9 @@
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+root=Path(__file__).resolve().parent
+files='index.html growth.js practice.js pal.js study.js growth.css study.css whale.png'.split()
+for file in files:
+    if not (root/'dist'/file).is_file(): raise FileNotFoundError(file)
+with ZipFile(root/'Day100-public.zip','w',ZIP_DEFLATED) as out:
+    for file in files: out.write(root/'dist'/file,file)
+print('Ready: Day100-public.zip')
