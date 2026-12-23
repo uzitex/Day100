@@ -191,7 +191,7 @@ B 树与 B+ 树|折半查找|一次读盘为什么能排除多个区间？|一�
 17 段做四路归并，首趟后剩几段？|5|4|6|四个满组加一个余组。
 100 块数据做两趟归并，每趟全部读写一次，不计初始段生成，共多少次块传输？|400|200|100|每趟读 100 写 100，两趟合计 400。
 `
-const lessonLines=[advancedLessons,politicsLessons].map(data=>data.trim()).join('\n').split(/\r?\n/)
+const lessonLines=[advancedLessons,politicsLessons,organizationLessons,operatingSystemLessons].map(data=>data.trim()).join('\n').split(/\r?\n/)
 for(let i=0;i<lessonLines.length;i+=5){
  const [name,pre,title,text,rule,code,trap]=lessonLines[i].split('|')
  const [example,...steps]=lessonLines[i+1].split('|')

@@ -31,12 +31,15 @@ function read(){
 let selected=read().last??0, answer=null, timer, step=0, lab=0
 const defaults=['2 5 8 - - 6','0 1 4 1 8 4','1 2 3 1 4 2 5','0 2 1 4 3 5']
 const sequences=defaults.slice()
-let lru=false
+const policies=['FIFO','LRU','CLOCK','OPT']
+let policy=0,labOrigin=null
 function record(i,patch){
  const data=read()
  data.last=i
  data.resume??={}
- data.resume[domain(group(i).course)]=i
+ const subject=group(i).course
+ data.resume[domain(subject)]=i
+ if(subject<4)data.resume['course'+subject]=i
  data[i]={...data[i],date:key(),...patch}
  studyStore.dayStars1=JSON.stringify(data)
 }
@@ -85,10 +88,10 @@ function chapter(c){
  const missed=Object.values(parts).some(r=>r.ok===false)
  const passed=Object.values(parts).filter(r=>r.ok).length
  const subject=group(selected).course
- const lessonIds=sections.filter(s=>s.course===subject).flatMap(s=>s.ids)
+ const lessonIds=courseSequence(subject)
  const follow=lessonIds[lessonIds.indexOf(selected)+1]
  return `<div class="row"><small>专项答对 ${passed} / 4</small><progress max="4" value="${passed}"></progress></div><div class="courseBar"><button class="${testing?'soft':'primary'}" onclick="Stars.open(${selected})">课程讲解</button>${['基础','基础','强化','综合'].map((level,k)=>`<button class="${testing&&part===k?'primary':'soft'}" onclick="Stars.retry(${selected},${k})">${level} ${k+1}${parts[k]?.ok?' ✓':parts[k]?' ×':''}</button>`).join('')}</div>
- <div class="links408">${selected===lessonIds[0]?courses[subject]+' · 起点':`<b>${subject===6?'上一课':missed?'小言建议回看':'前置知识'}</b><button onclick="Stars.open(${indexByName.get(c.pre)})">${c.pre} ↗</button>`}${follow!=null?`<button onclick="Stars.open(${follow})">下一课 · ${topics[follow][0]} →</button>`:''}</div>
+ <div class="links408">${selected===lessonIds[0]?courses[subject]+' · 起点':`<b>${subject!==0?'上一课':missed?'小言建议回看':'前置知识'}</b><button onclick="Stars.open(${indexByName.get(c.pre)})">${c.pre} ↗</button>`}${follow!=null?`<button onclick="Stars.open(${follow})">下一课 · ${topics[follow][0]} →</button>`:''}</div>
  ${testing?'':`<h3>${c.title}</h3><p>${c.text}</p><p>${c.rule}</p><pre>${esc(c.code)}</pre><div class="case408"><b>例题 · ${c.example}</b><div id="demo408">${demo()}</div></div><p><b>易错点　</b>${c.trap}</p>`}`
 }
 function open(i){
@@ -171,6 +174,7 @@ bridges.push([3001,3005,3006,3018,3019],[3002,3003,3004,3007,3008,3024,3025],[30
 const domain=k=>k<4?0:k
 const subjects=[0,4,5,6]
 const subjectName=k=>k===0?'408':courses[k]
+const courseSequence=k=>sections.filter(s=>s.course===k).flatMap(s=>s.ids)
 const idsFor=k=>route.filter(i=>domain(group(i).course)===k)
 const skies=new Map(subjects.map(k=>[k,createGalaxy(sections.filter(s=>domain(s.course)===k),bridges.filter(path=>domain(group(path[0]).course)===k),topics,open,subjectName(k))]))
 let galaxy=skies.get(domain(group(selected).course))
@@ -232,8 +236,10 @@ function paths408(){
 }
 function map(){
  const d=read(),active=domain(course),ids=idsFor(active)
- const chapters=sections.filter(s=>s.course===active)
- const resume=d.resume?.[active]??(ids.includes(d.last)?d.last:ids.filter(i=>d[i]).sort((a,b)=>d[b].date.localeCompare(d[a].date))[0])
+ const chapters=sections.filter(s=>s.course===course)
+ const courseIds=chapters.flatMap(s=>s.ids)
+ const resume=[d.resume?.['course'+course],d.resume?.[active],d.last].find(i=>courseIds.includes(i))
+  ??courseIds.filter(i=>d[i]).sort((a,b)=>(d[b].date||'').localeCompare(d[a].date||''))[0]
  return `<div class="stellarHead"><button class="soft" onclick="Stars.switchMap()">${space?'☷ 章节地图':'✦ 知识星系'}</button><b>已点亮 ${ids.filter(i=>d[i]?.ok).length} / ${ids.length}</b></div>
  <div class="subjectTabs">${subjects.map(k=>{
  const set=idsFor(k),done=set.filter(i=>d[i]?.ok).length
@@ -244,13 +250,13 @@ function map(){
  const ids=route.filter(i=>group(i).course===k),count=ids.filter(i=>d[i]?.ok).length
  return `<button aria-pressed="${course===k}" onclick="Stars.change(${k})">${name}<small>${count} / ${ids.length}</small><progress value="${count}" max="${ids.length}"></progress></button>`
  }).join('')}</div>`}
- ${active===0||active===6?`<details class="directoryDS"><summary>${courses[active]}精讲 · ${chapters.length} 章 ${chapters.flatMap(s=>s.ids).length} 课　<span>展开课程目录</span></summary>${chapters.map(s=>`<h3>${s.title}</h3><div class="courseBar">${s.ids.map(i=>`<button class="soft" onclick="Stars.open(${i})">${topics[i][0]} · ${Object.values(results(i,d[i])).filter(r=>r.ok).length}/4</button>`).join('')}</div>`).join('')}</details>`:''}
- <div class="tools408"><input type="search" aria-label="跨科搜索" placeholder="跨科搜索，例如 极限、翻译、分页" value="${esc(filter)}" oninput="Stars.search(this.value)"><button class="${onlyWrong?'primary':'soft'}" onclick="Stars.wrong()">待复习 ${ids.filter(i=>d[i]?.ok===false).length}</button><button class="soft" onclick="Stars.open(${resume??ids[0]})">${resume==null?'从头开始':'继续 · '+topics[resume][0]} →</button></div>
+ ${courseIds.every(unit)?`<details class="directoryDS"><summary>${courses[course]}精讲 · ${chapters.length} 章 ${courseIds.length} 课　<span>展开课程目录</span></summary>${chapters.map(s=>`<h3>${s.title}</h3><div class="courseBar">${s.ids.map(i=>`<button class="soft" onclick="Stars.open(${i})">${topics[i][0]} · ${Object.values(results(i,d[i])).filter(r=>r.ok).length}/4</button>`).join('')}</div>`).join('')}</details>`:''}
+ <div class="tools408"><input type="search" aria-label="跨科搜索" placeholder="跨科搜索，例如 极限、翻译、分页" value="${esc(filter)}" oninput="Stars.search(this.value)"><button class="${onlyWrong?'primary':'soft'}" onclick="Stars.wrong()">待复习 ${ids.filter(i=>d[i]?.ok===false).length}</button><button class="soft" onclick="Stars.open(${resume??courseIds[0]})">${resume==null?'从头开始':'继续 · '+topics[resume][0]} →</button></div>
  ${space?galaxy.markup():paths408()}<div id="road408" ${space&&!filter.trim()&&!onlyWrong?'hidden':''}>${space&&!filter.trim()&&!onlyWrong?'':road(d)}</div>
  <p class="legend408">${space?'空心 · 未探索　实心 · 学习中　红色 · 待复习　✓ 已答对（精讲课需全对）':'◉ 学习中　! 待复习　✓ 已答对（精讲课需全对）'}</p>${memory()}<dialog id="lesson408" aria-labelledby="lessonName"></dialog>`
 }
 function lesson(){
- const q=questionAt(selected,part),s=group(selected),sequence=idsFor(domain(s.course)),idx=sequence.indexOf(selected)
+ const q=questionAt(selected,part),s=group(selected),sequence=unit(selected)?courseSequence(s.course):idsFor(domain(s.course)),idx=sequence.indexOf(selected)
  const links=new Set()
  for(const path of bridges){
   const p=path.indexOf(selected)
@@ -263,7 +269,7 @@ function lesson(){
  box.classList.toggle("course408",!!unit(selected))
  box.innerHTML=`<div class="row"><small>${courses[s.course]}　/　${s.title}</small><button aria-label="返回地图" onclick="this.closest('dialog').close()">✕</button></div>
  <h2 id="lessonName">${q[0]}</h2>${unit(selected)?chapter(unit(selected)):`<p>${q[1]}</p>`}
- <div class="links408"><b>关联</b>${[...links].map(i=>`<button onclick="Stars.open(${i})">↗ ${group(i).course===s.course?'':courses[group(i).course]+' · '}${topics[i][0]}</button>`).join('')}${labId===null?'':`<button class="soft" onclick="Stars.start(${labId})">▷ ${labels[labId]}实验</button>`}</div>
+ <div class="links408"><b>关联</b>${[...links].map(i=>`<button onclick="Stars.open(${i})">↗ ${group(i).course===s.course?'':courses[group(i).course]+' · '}${topics[i][0]}</button>`).join('')}${labId===null?'':`<button class="soft" onclick="Stars.start(${labId},${selected})">▷ ${labels[labId]}实验</button>`}</div>
  <hr>${!testing?'<button class="primary" onclick="Stars.test()">开始专项练习 →</button>':`<small>${courses[s.course]} 原创练习 · 单选</small><h3>${q[2]}</h3>
  ${q.slice(3,6).map((a,i)=>`<button class="opt408 ${answer!==null?(i===q[6]?'right':i===answer?'wrong':''):''}" onclick="Stars.check(${i})" ${answer!==null?'disabled':''}>${'ABC'[i]}　${a}</button>`).join('')}
  ${answer===null?'':`<p role="status"><b>${answer===q[6]?'✓ 答对了':'再复习一次'} · 正确答案 ${'ABC'[q[6]]}</b><br>${q[7]}<br>${unit(selected)&&part<3?`<button class="primary" onclick="Stars.retry(${selected},${part+1})">下一题 →</button>`:''}<small>${answer===q[6]?'已加入星系复习':'已加入星系复习和错题本'}</small></p>`}`}
@@ -276,13 +282,16 @@ function lesson(){
  box.scrollTop=0
 }
 
-function simulate(k,seq,useLRU){
+function simulate(k,seq,policy){
+ const tokens=seq.trim().split(/[ ,，]+/)
+ const bits=[0,0,0]
+ let hand=0
  const cells=Array(k===0?6:k===1?4:k===2?3:6).fill(null)
  let order=[],faults=0,ack=0,size=0
  const frames=[]
  function capture(note,at=-1){frames.push({cells:[...cells],note,at,faults,ack,size})}
  capture('从左到右处理输入序列，点击下一步观察变化。')
- for(const token of seq.trim().split(/[ ,，]+/)){
+ for(const [index,token] of tokens.entries()){
   if(frames.length>24)throw Error('最多输入 24 步。')
   if(k===0&&token==='-'){
    if(!size)throw Error('栈空时无法弹出。')
@@ -298,13 +307,49 @@ function simulate(k,seq,useLRU){
    if(old!==n)faults++
    cells[at]=n;capture(`${n} mod 4 = ${at}，${old===n?'命中':old===null?'未命中，装入空行':'未命中，替换块 '+old}。`,at)
   }else if(k===2){
-   let at=cells.indexOf(n),note='命中，'+(useLRU?'更新最近使用顺序':'装入顺序不变')
+   const algorithm=policies[policy]
+   let at=cells.indexOf(n),note='命中'
    if(at<0){
-    faults++;at=cells.indexOf(null);note='缺页，装入空页框'
-    if(at<0){at=order.shift();note='缺页，淘汰'+(useLRU?'最久未用':'最早装入')+'的页 '+cells[at]}
-    cells[at]=n;order.push(at)
-   }else if(useLRU)order=[...order.filter(x=>x!==at),at]
-   capture(note+'。下一候选页：'+cells[order[0]],at)
+    faults++
+    at=cells.indexOf(null)
+    note='缺页，装入空页框'
+    if(at<0){
+     let reason=''
+     if(algorithm==='CLOCK'){
+      const skipped=[]
+      while(bits[hand]){
+       skipped.push(hand)
+       bits[hand]=0
+       hand=(hand+1)%cells.length
+      }
+      at=hand
+      reason=skipped.length?'依次清零框 '+skipped.join('、')+' 的访问位，':'当前访问位为 0，'
+     }else if(algorithm==='OPT'){
+      const future=tokens.slice(index+1).map(Number)
+      const distances=cells.map(page=>{
+       const pos=future.indexOf(page)
+       return pos<0?Infinity:pos
+      })
+      at=distances.indexOf(Math.max(...distances))
+      reason=distances[at]===Infinity?'后续不再使用，':'下次使用最晚，'
+     }else{
+      at=order.shift()
+      reason=algorithm==='LRU'?'最久未用，':'最早装入，'
+     }
+     note='缺页，'+reason+'淘汰页 '+cells[at]
+    }
+    cells[at]=n
+    if(algorithm==='CLOCK')hand=(at+1)%cells.length
+    else if(algorithm!=='OPT')order.push(at)
+   }else if(algorithm==='LRU'){
+    order=[...order.filter(x=>x!==at),at]
+    note+='，更新最近使用顺序'
+   }else if(algorithm==='FIFO')note+='，装入顺序不变'
+   if(algorithm==='CLOCK'){
+    bits[at]=1
+    note+='。访问位 ['+bits.join(' ')+']，下次从框 '+hand+' 扫描'
+   }else if(order.length)note+='。'+(algorithm==='FIFO'?'先入到后入':'最久到最近使用')+'：'+order.map(i=>cells[i]).join(' → ')
+   capture(note,at)
   }else{
    cells[n]=n
    while(ack<6&&cells[ack]!==null)ack++
@@ -314,24 +359,27 @@ function simulate(k,seq,useLRU){
  return frames
 }
 const labels=['栈的进出','直接映射 Cache','页面置换','TCP 累计确认']
-function start(k){
- stop();lab=k;step=0;page=5;record(k*4,{});render();window.scrollTo(0,0)
+function labTopic(){return labOrigin??lab*4}
+function start(k,origin=null){
+ labOrigin=origin
+ if(k===2&&origin!=null)policy=Math.max(0,policies.indexOf(topics[origin][0]))
+ stop();lab=k;step=0;page=5;record(labTopic(),{});render();window.scrollTo(0,0)
 }
 function labView(){
- return `<div class="stellarHead"><h2>408 可视化实验室</h2><button class="soft" onclick="Stars.open(${lab*4})">返回地图小测 ↗</button></div>
+ return `<div class="stellarHead"><h2>408 可视化实验室</h2><button class="soft" onclick="Stars.open(${labTopic()})">返回考点 ↗</button></div>
  <div class="labTabs">${labels.map((s,i)=>`<button class="${i===lab?'primary':'soft'}" onclick="Stars.start(${i})">${s}</button>`).join('')}</div>
  <article class="lab408"><h2>${labels[lab]}</h2><p>${['数字表示压入，减号表示弹出。栈底在左，容量为 6。','输入主存块号。Cache 共 4 行，行号 = 块号 mod 4。','输入页号。3 个初始空页框，切换策略对比同一步的结果。','简化模型：起始序号为 0，每段 1 字节，接收方缓存乱序数据。输入 0 至 5 的到达顺序。'][lab]}</p>
  <form onsubmit="Stars.applySeq(this);return false"><input aria-label="输入序列" name="seq" maxlength="90" value="${sequences[lab]}"><button class="soft">应用序列</button></form><div role="alert" id="seqError"></div>
  <div id="stage408">${stage()}</div></article>`
 }
 function stage(){
- const frames=simulate(lab,sequences[lab],lru), last=frames.length-1,f=frames[step]
+ const frames=simulate(lab,sequences[lab],policy), last=frames.length-1,f=frames[step]
  const metrics=['栈内元素 '+f.size,'未命中 '+f.faults+' 次','缺页 '+f.faults+' 次','ACK = '+f.ack]
- return `<div class="labTools">${lab===2?['FIFO','LRU'].map((s,i)=>`<button class="${i===Number(lru)?'primary':'soft'}" onclick="Stars.strategy(${i})">${s}</button>`).join(''):''}<b>${metrics[lab]}</b></div>
+ return `<div class="labTools">${lab===2?policies.map((s,i)=>`<button class="${i===policy?'primary':'soft'}" onclick="Stars.strategy(${i})">${s}</button>`).join(''):''}<b>${metrics[lab]}</b></div>
  <div class="tokens">${sequences[lab].split(' ').map((v,i)=>`<button class="${i+1===step?'primary':'soft'}" onclick="Stars.go(${i+1})">${v}</button>`).join('')}</div>
  <div class="bench">${f.cells.map((v,i)=>`<div class="${i===f.at?'changed':''}"><small>${['位置','行','框','序号'][lab]} ${i}</small><strong>${lab===3?v===null?'·':'✓':v??'–'}</strong>${lab===0&&i===f.size-1?'栈顶':''}</div>`).join('')}</div>
  <p aria-live="polite">第 ${step} / ${last} 步　${f.note}</p>
- <div class="labTools"><button onclick="Stars.go(0)">重置</button><button onclick="Stars.go(${step-1})" ${step?'':'disabled'}>上一步</button><button class="primary" onclick="Stars.play()">${timer?'暂停':step===last?'重播':'播放'}</button><button onclick="Stars.go(${step+1})" ${step===last?'disabled':''}>下一步</button>${step===last?`<button class="soft" onclick="Stars.open(${lab*4})">去点亮这颗星 →</button>`:''}</div>`
+ <div class="labTools"><button onclick="Stars.go(0)">重置</button><button onclick="Stars.go(${step-1})" ${step?'':'disabled'}>上一步</button><button class="primary" onclick="Stars.play()">${timer?'暂停':step===last?'重播':'播放'}</button><button onclick="Stars.go(${step+1})" ${step===last?'disabled':''}>下一步</button>${step===last?`<button class="soft" onclick="Stars.open(${labTopic()})">去点亮这颗星 →</button>`:''}</div>`
 }
 function stop(){clearInterval(timer);timer=null}
 function draw(){document.getElementById('stage408').innerHTML=stage()}
@@ -339,7 +387,7 @@ function go(n,auto=false){
  step=n
  const done=n===sequences[lab].split(' ').length
  if(!auto||done)stop()
- record(lab*4,done?{lab:true}:{})
+ record(labTopic(),done?{lab:true}:{})
  draw()
 }
 function play(){
@@ -351,10 +399,10 @@ function applySeq(form){
  stop()
  const value=form.elements.seq.value.trim().split(/[ ,，]+/).join(' ')
  const error=document.getElementById('seqError')
- try{simulate(lab,value,lru)}catch(e){error.textContent=e.message;draw();return}
+ try{simulate(lab,value,policy)}catch(e){error.textContent=e.message;draw();return}
  error.textContent='';sequences[lab]=value;go(0)
 }
-function strategy(i){lru=!!i;go(step)}
+function strategy(i){policy=i;go(step)}
 return {firstAnswers408,move(n){stepDemo=(stepDemo+n)%unit(selected).frames.length;document.getElementById("demo408").innerHTML=demo()},filterReview(k){reviewFilter=k;render()},choose,get galaxy(){return galaxy},mount,review,retry,test(){testing=true;lesson()},due(){const d=read();return route.reduce((sum,i)=>sum+Object.values(results(i,d[i])).filter(r=>!r.ok).length,0)},switchMap(){space=!space;filter='';onlyWrong=false;render()},change,search,wrong(){onlyWrong=!onlyWrong;render()},view:()=>page===4?map():labView(),stop,memory,open,check,start,applySeq,go,play,strategy}
 })()
 
