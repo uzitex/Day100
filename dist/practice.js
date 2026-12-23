@@ -68,7 +68,8 @@ function metric(label,rows){
 }
 function practice(){
  let rows=batch(),r=rows[pos],errors=Object.keys(qdb.errors).map(Number).sort((a,b)=>Number(qdb.errors[a].mastered)-Number(qdb.errors[b].mastered)),n=errors.filter(i=>!qdb.errors[i].mastered).length
- let html='<div class=qa><div class=tabs>'+['每日 5 题','错题本 · '+n,'正确率'].map((s,i)=>'<button class="'+(i===mode?'primary':'')+'" onclick="tab('+i+')">'+s+'</button>').join('')+'</div>'
+ let html='<div class=qa><div class=tabs>'+['每日 5 题','错题本 · '+(n+Stars.due()),'正确率','星系复习'].map((s,i)=>'<button class="'+(i===mode?'primary':'')+'" onclick="tab('+i+')">'+s+'</button>').join('')+'</div>'
+ if(mode===3)return html+Stars.review()+"</div>"
  if(mode===0){
  let next=rows.findIndex(x=>!answered(x))
  html+='<article><div class=row><b>'+date+'　每日练习</b><small>已答 '+rows.filter(answered).length+' / 5</small></div><br><div class=tools>'+rows.map((x,i)=>'<button style="'+(pos===i?'outline:2px solid #3968de':'')+'" class="'+(answered(x)?correct(x)?'right':'wrong':'')+'" onclick="pos='+i+';render()">'+(i+1)+(answered(x)?correct(x)?' ✓':' ×':'')+'</button>').join('')+'</div></article>'+question(r.id,r.a)
@@ -76,7 +77,7 @@ function practice(){
  html+='<details><summary>管理题库 · 共 '+bank.length+' 题</summary><p>内置 30 道自编练习题。每日按题库顺序抽取 5 题，轮完后循环。新增题从后续练习开始使用。</p><p>导入 JSON 数组，每题按科目、题干、四个选项、正确选项序号（0 至 3）、解析填写。</p><code>[["数学","1 + 1 = ?",["1","2","3","4"],1,"两个一相加等于二。"]]</code><input type=file accept=".json" onchange="importBank(this)"></details>'
  }else if(mode===1){
  if(retry!==null)html+=question(retry,choice)+'<button class=soft onclick="tab(1)">返回错题本</button>'
- else html+='<p>待巩固 '+n+' 题 · 已掌握 '+(errors.length-n)+' 题。重练答对后自动标为已掌握。</p>'+(errors.length?errors.map(id=>{let e=qdb.errors[id],q=bank[id];return '<article><div class=row><small>'+esc(q[0])+' · '+e.date+'</small><span class=tag>'+(e.mastered?'已掌握':'待巩固')+'</span></div><h3>'+esc(q[1])+'</h3><details><summary>查看答案与解析</summary>'+letters[q[3]]+' · '+esc(q[2][q[3]])+'<p>'+esc(q[4])+'</p></details><button class=soft onclick="retry='+id+';choice=null;render()">重新练习</button></article>'}).join(''):'<article>还没有错题。每日练习中答错的题目会自动出现在这里。</article>')
+ else html+=Stars.review(true)+'<p>每日练习 · 待巩固 '+n+' 题 · 已掌握 '+(errors.length-n)+' 题。重练答对后自动标为已掌握。</p>'+(errors.length?errors.map(id=>{let e=qdb.errors[id],q=bank[id];return '<article><div class=row><small>'+esc(q[0])+' · '+e.date+'</small><span class=tag>'+(e.mastered?'已掌握':'待巩固')+'</span></div><h3>'+esc(q[1])+'</h3><details><summary>查看答案与解析</summary>'+letters[q[3]]+' · '+esc(q[2][q[3]])+'<p>'+esc(q[4])+'</p></details><button class=soft onclick="retry='+id+';choice=null;render()">重新练习</button></article>'}).join(''):'<article>每日练习还没有错题。每日练习中答错的题目会自动出现在这里。</article>')
  }else{
  let all=Object.values(qdb.days).flat().filter(answered)
  html+='<p>只统计每日每题的首次作答，未答题和错题重练不计入。</p><article>'+metric('今日正确率',rows.filter(answered))+metric('累计正确率',all)+'</article><article><h3>按科目</h3>'+[...new Set(bank.map(q=>q[0]))].map(s=>metric(s,all.filter(x=>bank[x.id][0]===s))).join('')+'</article><article><h3>最近 7 个答题日</h3>'+(Object.keys(qdb.days).sort().reverse().filter(k=>qdb.days[k].some(answered)).slice(0,7).map(k=>metric(k,qdb.days[k].filter(answered))).join('')||'完成第一道题后即可查看。')+'</article>'

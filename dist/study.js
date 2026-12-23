@@ -9,7 +9,7 @@ function sectionGo(dest,index){
  render();window.scrollTo(0,0)
 }
 function dashboard(k){
- const rows=batch().filter(answered),left=dueIds().length
+ const rows=batch().filter(answered),left=dueIds().length+Stars.due()
  return '<section class="hero overview">'+art+'<div class=day>'+date+'　·　'+(k<1?'备考即将开始':k>100?'百日计划已结束':'备考第 '+k+' 天 / 100')+'</div><h1>'+esc(db.goal||'今日学习')+'</h1><div class=indicators>'+
  [['今日首答正确率',accuracy(rows),'stats'],['专注时长',duration(day()),1],['待复习错题',left+' 道','errors']].map(([a,b,c])=>'<button onclick="sectionGo('+ (typeof c==='number'?c:'&quot;'+c+'&quot;')+')"><small>'+a+'</small><strong>'+b+'</strong></button>').join('')+'</div></section>'
 }

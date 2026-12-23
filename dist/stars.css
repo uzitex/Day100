@@ -55,3 +55,14 @@ nav{gap:3px}nav button{padding:10px 12px;white-space:nowrap}
 .paths408 summary{font-size:13px;color:#3563a0;cursor:pointer}
 .path408 button:hover{background:#eaf1ff}
 @media(max-width:600px){.path408{gap:4px}.path408 button{font-size:12px;padding:6px}.paths408{padding:10px}}
+.cosmos{position:relative;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 46% 52%,#1c2544 0%,#0b1123 42%,#040715 96%);color:white}
+#cosmos408{width:100%;height:clamp(510px,74vh,860px);display:block;touch-action:none;cursor:grab}
+#cosmos408:active{cursor:grabbing}
+.spaceTitle,.spaceControl,.spaceHint{position:absolute;left:18px;top:18px;display:flex;align-items:center;gap:8px}
+.spaceTitle,.spaceHint{pointer-events:none;text-shadow:0 1px 4px black}
+.spaceTitle{font-weight:700;letter-spacing:1px}.spaceTitle small,.spaceHint{color:#c4d9f4}
+.spaceControl{left:auto;right:14px;background:#142340eb;border:1px solid #ffffff30;border-radius:14px;gap:0}
+.spaceControl button{padding:9px 12px;color:white}.spaceControl button:hover{background:#ffffff24}
+.spaceHint{top:auto;bottom:14px;font-size:13px;background:#080f23c4;padding:5px 10px;border-radius:8px}
+#road408[hidden],.cosmos[hidden]{display:none}.qa .tabs{flex-wrap:wrap}
+@media(max-width:600px){.spaceTitle{font-size:12px;left:10px}.spaceControl{top:10px;right:8px}.spaceControl button{padding:8px}.spaceHint{left:5px;font-size:11px}}
