@@ -1,10 +1,10 @@
-function createGalaxy(sections,paths,topics,open){
+function createGalaxy(sections,paths,topics,open,title="408"){
  const colors=['#71e6ff','#b699ff','#66e7b3','#ffbb79']
  const stars=[],arms=[],points={},edges=[]
  const angle=i=>-Math.PI/2+(i+.5)*2*Math.PI/sections.length
  const polar=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r]
  sections.forEach(({ids,title,course},j)=>{
-  const a=angle(j),color=colors[course]
+  const a=angle(j),color=colors[course<4?course:j%4]
   const arm={title,color,course,a,nodes:[]}
   ids.forEach((id,k)=>{
    const r=108+k*Math.min(35,(Math.abs(Math.sin(a))>.75?256:340)/(ids.length-1))
@@ -17,8 +17,8 @@ function createGalaxy(sections,paths,topics,open){
  })
  for(const path of paths)for(let j=1;j<path.length;j++)edges.push([points[path[j-1]],points[path[j]],true])
  let zoom=1,x=0,y=0,focus=null,hover=null,canvas,draw,observer
- const markup=()=>`<section class="cosmos"><canvas id="cosmos408" aria-label="408 知识星系，可拖动和缩放，也可通过章节视图选择考点"></canvas>
- <div class="spaceTitle">408　/　知识星系 <small id="scale408"></small></div>
+ const markup=()=>`<section class="cosmos"><canvas id="cosmos408" aria-label="${title} 知识星系，可拖动和缩放，也可通过章节视图选择考点"></canvas>
+ <div class="spaceTitle">${title}　/　知识星系 <small id="scale408"></small></div>
  <div class="spaceControl"><button aria-label="放大" onclick="Stars.galaxy.scale(1.4)">＋</button><button aria-label="缩小" onclick="Stars.galaxy.scale(1/1.4)">−</button><button onclick="Stars.galaxy.reset()">全景</button></div>
  <div class="spaceHint" id="spaceHint">拖动画布 · 滚轮或双指缩放 · 点击星点学习</div></section>`
  function reset(){zoom=1;x=y=0;focus=hover=null;draw?.()}
@@ -73,7 +73,7 @@ function createGalaxy(sections,paths,topics,open){
     c.beginPath();c.arc(0,0,radius*1.3,angle(i)-.09,angle(i)+.09);c.strokeStyle=arm.color;c.lineWidth=4;c.stroke()
    }
    dot(0,0,radius,'#fbd58b');dot(0,0,radius*.94,'#36253a')
-   c.textAlign='center';c.fillStyle='#ffe6ab';c.font='bold '+radius*.68+'px Georgia';c.fillText('408',0,radius*.22)
+   c.textAlign='center';c.fillStyle='#ffe6ab';c.font='bold '+radius*.68+'px Georgia';c.fillText(title,0,radius*.22)
    const occupied=[]
    function label(text,u,v,color,force=false){
     c.font='600 12px Microsoft Yahei,sans-serif'
@@ -148,5 +148,5 @@ function createGalaxy(sections,paths,topics,open){
    if(!moved&&p)open(p.id)
   }
  }
- return {markup,scale,subject,locate,mount,reset}
+ return {detach(){observer?.disconnect();draw=null},markup,scale,subject,locate,mount,reset}
 }
