@@ -1,6 +1,5 @@
 const Stars=(()=>{
 const courses=['数据结构','计算机组成原理','操作系统','计算机网络']
-const colors=['#67e5dc','#c6afff','#ffcf86','#95c8ff']
 const topics=[
  ['栈','后进先出，入栈和出栈都在栈顶进行。','依次压入 2、5、8，弹出两次后栈顶是？','2','5','8',0,'先弹出 8，再弹出 5，只剩 2。'],
  ['循环队列','牺牲一个存储单元时，队尾的下一格是队头就表示队满。','数组长度 8，牺牲一格，最多存几个元素？','6','7','8',1,'保留一格区分队满和队空，容量为 8 − 1。'],
@@ -20,7 +19,7 @@ const topics=[
  ['传输时延','发送时延等于分组比特数除以链路速率。','1000 字节通过 1 Mbit/s 链路，发送时延为？','1 ms','8 ms','80 ms',1,'8000 bit ÷ 10⁶ bit/s = 0.008 s。']
 ]
 const read=()=>JSON.parse(localStorage.dayStars1||'{}')
-let selected=read().last??0, answer=null, timer, step=0, lab=selected>>2
+let selected=read().last??0, answer=null, timer, step=0, lab=0
 const defaults=['2 5 8 - - 6','0 1 4 1 8 4','1 2 3 1 4 2 5','0 2 1 4 3 5']
 const sequences=defaults.slice()
 let lru=false
@@ -34,38 +33,123 @@ const status=r=>r?.ok===true?'已点亮':r?.ok===false?'待复习':r?'学习中'
 function memory(){
  const d=read(), i=d.last, r=d[i]
  const retry=topics.findIndex((_,n)=>d[n]?.ok===false)
- const next=retry>=0?retry:r?.ok?topics.findIndex((_,n)=>!d[n]?.ok):i??0
- const msg=!r?'从一颗星开始吧。试试把数字压入栈，再猜猜谁会先出来？':
- `${r.date===key()?'今天':r.date}我们${r.ok?'点亮了':r.lab?'做过实验，学到了':'学到了'}「${topics[i][0]}」。${retry>=0?'再试试「'+topics[retry][0]+'」吧，上次这题没答对。':next<0?'这 16 颗星都亮了！':r.ok?'下一站，'+topics[next][0]+'。':'接着来做一道小测吧。'}`
- return `<section class="memo"><div class="tiny">${figure(progress().i)}</div><div><b>小言 · 408 学习记忆</b><div>${esc(msg)}</div></div><button onclick="Stars.open(${next<0?0:next})">${retry>=0?'重练错题':r?'回到星图':'探索星图'} →</button></section>`
+ const tail=route.indexOf(i)+1
+ const next=retry>=0?retry:r?.ok?[...route.slice(tail),...route.slice(0,tail)].find(n=>!d[n]?.ok)??-1:i??route[0]
+ const msg=!r?'从四科地图开始，选一个考点做道题吧。':
+ `${r.date===key()?'今天':r.date}我们${r.ok?'点亮了':r.lab?'做过实验，学到了':'学到了'}「${topics[i][0]}」。${retry>=0?'再试试「'+topics[retry][0]+'」吧，上次这题没答对。':next<0?'所有考点都点亮了！':r.ok?'下一站，'+topics[next][0]+'。':'接着来做一道小测吧。'}`
+ return `<section class="memo"><div class="tiny">${figure(progress().i)}</div><div><b>小言 · 408 学习记忆</b><div>${esc(msg)}</div></div><button onclick="Stars.open(${next<0?0:next})">${retry>=0?'重练错题':r?'回到地图':'探索地图'} →</button></section>`
 }
 function open(i){
- selected=i;answer=null;record(i,{});page=4;render()
- if(innerWidth<=930)document.querySelector('.stellarDetail').scrollIntoView({block:'start'})
- else window.scrollTo(0,0)
+ selected=i;answer=null;record(i,{});page=4
+ course=group(i).course
+ render();lesson()
 }
 function check(n){
  answer=n
  const old=read()[selected]
  record(selected,{ok:n===topics[selected][6],tries:(old?.tries||0)+1})
- render()
+ render();lesson()
 }
-const coords=[[14,24],[38,13],[61,29],[85,17],[14,47],[39,37],[61,54],[86,41],[14,71],[38,60],[61,79],[86,65],[14,89],[39,83],[61,93],[86,85]]
+const sections=[],indexByName=new Map()
+for(const line of course408.trim().split(/\r?\n/)){
+ if(line.startsWith('#')){
+  sections.push({course:+line[1],title:line.slice(3),ids:[]})
+  continue
+ }
+ let id=Number(line)
+ if(line.includes('|')){
+  const [name,note,question,choices,reason]=line.split('|')
+  const options=choices.split('/')
+  const position=Array.from(question).reduce((a,c)=>a+c.charCodeAt(0),0)%3
+  options.splice(position,0,options.shift())
+  id=topics.push([name,note,question,...options,position,reason||note])-1
+ }
+ sections.at(-1).ids.push(id)
+ indexByName.set(topics[id][0],id)
+}
+const route=sections.flatMap(s=>s.ids)
+const group=id=>sections.find(s=>s.ids.includes(id))
+const bridges=[
+ ['栈','表达式求值','过程调用','上下文切换','进程调度','时间片轮转'],
+ ['地址空间','分页','虚拟存储与 TLB','请求分页','页面置换','FIFO','LRU','CLOCK','OPT'],
+ ['Cache 映射','组相联','写策略','多处理器','多核调度'],
+ ['图的遍历','最短路径','OSPF','分组转发','路由器与 SDN'],
+ ['循环队列','缓冲管理','生产者消费者','信号量与 PV','死锁','银行家算法'],
+ ['邻接矩阵','邻接表','单链表','散列表','以太网交换'],
+ ['二叉树','堆排序','哈夫曼树','树的遍历','二叉排序树','AVL 树','红黑树','B 树与 B+ 树','目录与索引结点'],
+ ['I/O 接口','中断响应','中断与异常','系统调用','软件层次','DMA'],
+ ['停止等待','后退 N 帧','累计确认','可靠传输','流量控制','拥塞控制'],
+ ['网络组成','DNS','TCP 连接管理','HTTP 与 Web'],
+ ['图的遍历','链队列','时间片轮转','FCFS','FIFO'],
+ ['内存映射文件','请求分页','物理分配','磁盘调度'],
+ ['系统结构','机器层次','指令格式','指令周期','流水线','流水线冲突'],
+ ['补码','符号扩展','加法与溢出','数据通路'],
+ ['子网划分','分组转发','ARP','以太网交换','VLAN 与无线局域网']
+].map(path=>path.map(n=>indexByName.get(n)).filter(n=>n!=null))
+lab=group(selected).course
+let course=group(selected).course, filter='', onlyWrong=false
+const palette=['#1267cf','#6553be','#087a70','#b55716','#ac3878','#396395','#08789a','#52672f']
+function change(k){
+ course=k;filter='';onlyWrong=false;page=4;render()
+}
+function search(value){
+ filter=value
+ document.getElementById('road408').innerHTML=road(read())
+}
+function road(d){
+ const hit=i=>(!onlyWrong||d[i]?.ok===false)&&(group(i).title+topics[i][0]+topics[i][1]).toLowerCase().includes(filter.trim().toLowerCase())
+ const all=filter.trim()||onlyWrong
+ return sections.map((s,n)=>{
+  if(!all&&s.course!==course)return ''
+  const ids=s.ids.filter(hit)
+  if(!ids.length)return ''
+  const pos=sections.filter(x=>x.course===s.course).indexOf(s)
+  return `<section class="block408" style="--ink:${palette[pos]}"><div class="line"><b>${all?courses[s.course]+' · ':''}${String(pos+1).padStart(2,'0')}　${s.title}</b><small>${s.ids.filter(i=>d[i]?.ok).length} / ${s.ids.length}</small></div><div class="keys408">${ids.map(i=>`<button data-topic="${i}" title="${status(d[i])}" onclick="Stars.open(${i})">${d[i]?.ok?'✓ ':d[i]?.ok===false?'! ':d[i]?'◉ ':''}${topics[i][0]}</button>`).join('')}</div></section>`
+ }).join('')||'<p>没有匹配的考点，可以换个关键词或关闭错题筛选。</p>'
+}
+function paths408(){
+ const paths=bridges.filter(path=>path.some(id=>group(id).course===course))
+ const entry=[0,12,1,3][course]
+ const row=path=>'<div class="path408">'+path.map(i=>`<button style="--accent:${palette[group(i).course]}" onclick="Stars.open(${i})"><small>${['数据结构','计组','操作系统','计网'][group(i).course]}</small>${topics[i][0]}</button>`).join('<span>→</span>')+'</div>'
+ return '<section class="paths408"><b>知识串联</b>'+row(bridges[entry])+'<details><summary>展开其他关联路线</summary>'+paths.filter(path=>path!==bridges[entry]).map(row).join('')+'</details></section>'
+}
 function map(){
- const d=read(), q=topics[selected], c=selected>>2
- const count=topics.filter((_,i)=>d[i]?.ok).length
- return `<div class="stellarHead"><h2>408 知识星图</h2><b>已点亮 ${count} / 16</b></div>
- <div class="subject408">${courses.map((name,k)=>`<button onclick="Stars.open(${k*4})"><i style="background:${colors[k]}"></i>${name}　${topics.slice(k*4,k*4+4).filter((_,j)=>d[k*4+j]?.ok).length}/4</button>`).join('')}</div>
- <div class="stellarLayout"><section class="sky408">
- <div class="dust">${Array.from({length:120},(_,i)=>`<i style="left:${i*37.37%100}%;top:${i*i*1.473%100}%;opacity:${.2+i%6*.1}"></i>`).join('')}</div>
- <svg viewBox="0 0 100 100" preserveAspectRatio="none">${colors.map((color,k)=>`<polyline points="${coords.slice(k*4,k*4+4).join(' ')}" fill="none" stroke="${color}" opacity=".55" stroke-width=".24" stroke-dasharray="1 .65"/>`).join('')}</svg>
- ${topics.map(([name],i)=>`<button style="--tone:${colors[i>>2]};left:${coords[i][0]}%;top:${coords[i][1]}%" class="node408 ${i===selected?'current':''}" aria-label="${name} ${status(d[i])}" onclick="Stars.open(${i})"><strong>${d[i]?.ok?'✦':d[i]?.ok===false?'!':d[i]?'◉':'○'}</strong><span>${name}</span></button>`).join('')}</section>
- <article class="stellarDetail"><small>${courses[c]}　/　${status(d[selected])}</small><h2>${q[0]}</h2><p>${q[1]}</p>
- ${selected%4===0?`<button class="soft" onclick="Stars.start(${c})">▷ 进入交互实验</button>`:''}
- <hr><b>点亮小测</b><p>${q[2]}</p>${q.slice(3,6).map((a,i)=>`<button class="opt408 ${answer!==null?(i===q[6]?'right':i===answer?'wrong':''):''}" onclick="Stars.check(${i})" ${answer!==null?'disabled':''}>${'ABC'[i]}　${a}</button>`).join('')}
- ${answer===null?'':`<p role="status">${answer===q[6]?'✦ 点亮成功！':'再想一想。'}${q[7]}</p><button class="primary" onclick="Stars.open(${answer===q[6]?(selected+1)%16:selected})">${answer===q[6]?'下一颗星 →':'重新挑战'}</button>`}</article></div>
- <p class="legend408">○ 未探索　◉ 学习中　! 待复习　✦ 小测答对即点亮</p>${memory()}`
+ const d=read()
+ return `<div class="stellarHead"><h2>408 知识地图</h2><b>已点亮 ${route.filter(i=>d[i]?.ok).length} / ${route.length}</b></div>
+ <div class="tracks408">${courses.map((name,k)=>{
+ const ids=route.filter(i=>group(i).course===k),count=ids.filter(i=>d[i]?.ok).length
+ return `<button aria-pressed="${course===k}" onclick="Stars.change(${k})">${name}<small>${count} / ${ids.length}</small><progress value="${count}" max="${ids.length}"></progress></button>`
+ }).join('')}</div>
+ <div class="tools408"><input type="search" aria-label="搜索四科" placeholder="搜索四科考点，例如 分页、KMP" value="${esc(filter)}" oninput="Stars.search(this.value)"><button class="${onlyWrong?'primary':'soft'}" onclick="Stars.wrong()">待复习 ${route.filter(i=>d[i]?.ok===false).length}</button><button class="soft" onclick="Stars.open(${d.last??route[0]})">${d.last==null?'从头开始':'继续 · '+topics[d.last][0]} →</button></div>
+ ${paths408()}<div id="road408">${road(d)}</div>
+ <p class="legend408">◉ 学习中　! 待复习　✓ 小测答对　·　章节按建议学习顺序排列</p>${memory()}<dialog id="lesson408" aria-labelledby="lessonName"></dialog>`
 }
+function lesson(){
+ const q=topics[selected],s=group(selected),idx=route.indexOf(selected)
+ const links=new Set()
+ for(const path of bridges){
+  const p=path.indexOf(selected)
+  if(p>=0)for(const i of [path[p-1],path[p+1]])if(i!=null)links.add(i)
+ }
+ const next=route[(idx+1)%route.length]
+ if(!links.size)links.add(s.ids[(s.ids.indexOf(selected)+1)%s.ids.length])
+ const labId=selected<16&&selected%4===0?selected/4:['FIFO','LRU','CLOCK','OPT','请求分页'].includes(q[0])?2:null
+ const box=document.getElementById('lesson408')
+ box.innerHTML=`<div class="row"><small>${courses[s.course]}　/　${s.title}</small><button aria-label="返回地图" onclick="this.closest('dialog').close()">✕</button></div>
+ <h2 id="lessonName">${q[0]}</h2><p>${q[1]}</p>
+ <div class="links408"><b>关联</b>${[...links].map(i=>`<button onclick="Stars.open(${i})">↗ ${group(i).course===s.course?'':courses[group(i).course]+' · '}${topics[i][0]}</button>`).join('')}${labId===null?'':`<button class="soft" onclick="Stars.start(${labId})">▷ ${labels[labId]}实验</button>`}</div>
+ <hr><small>408 原创练习 · 单选</small><h3>${q[2]}</h3>
+ ${q.slice(3,6).map((a,i)=>`<button class="opt408 ${answer!==null?(i===q[6]?'right':i===answer?'wrong':''):''}" onclick="Stars.check(${i})" ${answer!==null?'disabled':''}>${'ABC'[i]}　${a}</button>`).join('')}
+ ${answer===null?'':`<p role="status"><b>${answer===q[6]?'✓ 答对了':'再复习一次'} · 正确答案 ${'ABC'[q[6]]}</b><br>${q[7]}</p>`}
+ <div class="row"><button onclick="Stars.open(${answer!=null&&answer!==q[6]?selected:route[(idx+route.length-1)%route.length]})">${answer!=null&&answer!==q[6]?'再试一次':'← 上一节'}</button><button class="primary" onclick="Stars.open(${next})">${topics[next][0]} →</button></div>`
+ box.onclose=()=>{
+  const node=document.querySelector('[data-topic="'+selected+'"]')
+  if(node)node.focus({preventScroll:true})
+ }
+ if(!box.open)box.showModal()
+ box.scrollTop=0
+}
+
 function simulate(k,seq,useLRU){
  const cells=Array(k===0?6:k===1?4:k===2?3:6).fill(null)
  let order=[],faults=0,ack=0,size=0
@@ -108,7 +192,7 @@ function start(k){
  stop();lab=k;step=0;page=5;record(k*4,{});render();window.scrollTo(0,0)
 }
 function labView(){
- return `<div class="stellarHead"><h2>408 可视化实验室</h2><button class="soft" onclick="Stars.open(${lab*4})">返回星图小测 ↗</button></div>
+ return `<div class="stellarHead"><h2>408 可视化实验室</h2><button class="soft" onclick="Stars.open(${lab*4})">返回地图小测 ↗</button></div>
  <div class="labTabs">${labels.map((s,i)=>`<button class="${i===lab?'primary':'soft'}" onclick="Stars.start(${i})">${s}</button>`).join('')}</div>
  <article class="lab408"><h2>${labels[lab]}</h2><p>${['数字表示压入，减号表示弹出。栈底在左，容量为 6。','输入主存块号。Cache 共 4 行，行号 = 块号 mod 4。','输入页号。3 个初始空页框，切换策略对比同一步的结果。','简化模型：起始序号为 0，每段 1 字节，接收方缓存乱序数据。输入 0 至 5 的到达顺序。'][lab]}</p>
  <form onsubmit="Stars.applySeq(this);return false"><input aria-label="输入序列" name="seq" maxlength="90" value="${sequences[lab]}"><button class="soft">应用序列</button></form><div role="alert" id="seqError"></div>
@@ -145,5 +229,5 @@ function applySeq(form){
  error.textContent='';sequences[lab]=value;go(0)
 }
 function strategy(i){lru=!!i;go(step)}
-return {view:()=>page===4?map():labView(),stop,memory,open,check,start,applySeq,go,play,strategy}
+return {change,search,wrong(){onlyWrong=!onlyWrong;render()},view:()=>page===4?map():labView(),stop,memory,open,check,start,applySeq,go,play,strategy}
 })()
