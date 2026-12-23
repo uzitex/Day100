@@ -66,13 +66,13 @@ nav{gap:3px}nav button{padding:10px 12px;white-space:nowrap}
 .spaceHint{top:auto;bottom:14px;font-size:13px;background:#080f23c4;padding:5px 10px;border-radius:8px}
 #road408[hidden],.cosmos[hidden]{display:none}.qa .tabs{flex-wrap:wrap}
 @media(max-width:600px){.spaceTitle{font-size:12px;left:10px}.spaceControl{top:10px;right:8px}.spaceControl button{padding:8px}.spaceHint{left:5px;font-size:11px}}
-.subjectTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.subjectTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px}
 .subjectTabs button{display:grid;grid-template-columns:1fr auto;text-align:left;padding:14px 18px;border:1px solid #d9e3f1;background:#fff;color:#28446a;gap:8px}
 .subjectTabs button[aria-pressed=true]{color:#fff;background:linear-gradient(115deg,#193a76,#325fbe);border-color:#375ea4}
 .subjectTabs small{color:inherit}.subjectTabs progress{grid-column:1/-1;width:100%;height:6px;accent-color:#39c8bd}
 .subjectNote{color:#496380;font-size:14px;line-height:1.8}
 #lesson408 h3,#lesson408 .opt408{overflow-wrap:anywhere}
-@media(max-width:650px){.subjectTabs{gap:6px}.subjectTabs button{grid-template-columns:1fr;padding:10px;text-align:center;gap:4px}.subjectTabs small{font-size:12px}}
+@media(max-width:650px){.subjectTabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.subjectTabs button{grid-template-columns:1fr;padding:10px;text-align:center;gap:4px}.subjectTabs small{font-size:12px}}
 #accountBox{max-width:min(92vw,420px);line-height:1.7}
 #credentials input{display:block;width:100%;background:#edf3fa;margin:12px 0}
 #accountNote{color:#3058a1}

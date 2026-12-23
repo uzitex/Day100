@@ -1,5 +1,5 @@
 const Stars=(()=>{
-const courses=['数据结构','计算机组成原理','操作系统','计算机网络','英语二','数学二']
+const courses=['数据结构','计算机组成原理','操作系统','计算机网络','英语二','数学二','政治']
 const topics=[
  ['栈','后进先出，入栈和出栈都在栈顶进行。','依次压入 2、5、8，弹出两次后栈顶是？','2','5','8',0,'先弹出 8，再弹出 5，只剩 2。'],
  ['循环队列','牺牲一个存储单元时，队尾的下一格是队头就表示队满。','数组长度 8，牺牲一格，最多存几个元素？','6','7','8',1,'保留一格区分队满和队空，容量为 8 − 1。'],
@@ -101,7 +101,7 @@ function retryAfterAnswer(){
  lesson()
 }
 const sections=[],indexByName=new Map()
-for(const line of [course408,english2,math2].map(s=>s.trim()).join('\n').split(/\r?\n/)){
+for(const line of [course408,english2,math2,politics].map(s=>s.trim()).join('\n').split(/\r?\n/)){
  if(line.startsWith('#')){
   sections.push({course:+line[1],title:line.slice(3),ids:[]})
   continue
@@ -148,8 +148,9 @@ bridges.push(
  [2033,2034,2035,2036],[2037,2038,2039,2040,2041],[2029,2030,2043,2044],
  [2045,2046,2048,2050,2056],[2047,2049,2051,2052,2054,2055],
  [2053,2057,2058,2059,2060,2061,2062])
+bridges.push([3001,3005,3006,3018,3019],[3002,3003,3004,3007,3008,3024,3025],[3009,3010,3011,3012,3013],[3014,3015,3016,3017,3020,3021,3022,3023],[3025,3026,3027,3030],[3028,3029,3030])
 const domain=k=>k<4?0:k
-const subjects=[0,4,5]
+const subjects=[0,4,5,6]
 const subjectName=k=>k===0?'408':courses[k]
 const idsFor=k=>route.filter(i=>domain(group(i).course)===k)
 const skies=new Map(subjects.map(k=>[k,createGalaxy(sections.filter(s=>domain(s.course)===k),bridges.filter(path=>domain(group(path[0]).course)===k),topics,open,subjectName(k))]))
@@ -218,7 +219,7 @@ function map(){
  const set=idsFor(k),done=set.filter(i=>d[i]?.ok).length
  return `<button aria-pressed="${active===k}" onclick="Stars.choose(${k})"><b>${subjectName(k)}</b><small>${done} / ${set.length}</small><progress value="${done}" max="${set.length}"></progress></button>`
  }).join('')}</div>
- ${active?`<div class="subjectNote">${active===4?'英语二 · 词汇与语法、英语知识运用、阅读 A / B、英译汉、应用文与图表写作':'数学二 · 高等数学、线性代数'}　·　${sections.filter(s=>s.course===active).length} 章</div>`:''}
+ ${active?`<div class="subjectNote">${active===6?'政治 · 马原、史纲、毛中特、习思想、思法、形势与政策（基础概念与材料分析）':active===4?'英语二 · 词汇与语法、英语知识运用、阅读 A / B、英译汉、应用文与图表写作':'数学二 · 高等数学、线性代数'}　·　${sections.filter(s=>s.course===active).length} 章</div>`:''}
  ${active?'':`<div class="tracks408">${courses.slice(0,4).map((name,k)=>{
  const ids=route.filter(i=>group(i).course===k),count=ids.filter(i=>d[i]?.ok).length
  return `<button aria-pressed="${course===k}" onclick="Stars.change(${k})">${name}<small>${count} / ${ids.length}</small><progress value="${count}" max="${ids.length}"></progress></button>`
